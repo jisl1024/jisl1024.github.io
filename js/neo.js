@@ -88,9 +88,10 @@
     var el = document.getElementById("typewriter");
     if (!el) return;
     var lines = [
-      "代码之外，皆是人生。",
-      "Java 后端工程师 · 终身学习者",
-      "把折腾过的坑，都写成文章。",
+      "热爱技术，也喜欢创造。",
+      "一名持续探索的开发者",
+      "保持好奇，持续创造。",
+      "Stay Curious. Keep Creating.",
       "Talk is cheap. Show me the code."
     ];
     if (reduceMotion) { el.textContent = lines[0]; return; }
