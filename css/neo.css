@@ -89,6 +89,22 @@ img { max-width: 100%; display: block; border-radius: 10px; }
   border-bottom: 1px solid var(--border);
 }
 
+/* 首页：滚动感知导航——首屏藏于屏上方，滚过 hero 后滑入常驻 */
+.navbar.is-floating {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  transform: translateY(-100%);
+  opacity: 0;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s;
+}
+
+.navbar.is-floating.is-show {
+  transform: translateY(0);
+  opacity: 1;
+}
+
 .navbar-inner {
   width: min(1080px, calc(100% - 40px));
   margin: 0 auto;

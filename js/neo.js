@@ -159,6 +159,24 @@
     });
   }
 
+  /* ---------- 首页滚动感知导航 ---------- */
+  function initFloatingNav() {
+    var nav = document.querySelector(".navbar.is-floating");
+    if (!nav) return;
+    var isShow = false;
+    var threshold = Math.min(window.innerHeight * 0.6, 480);
+    window.addEventListener("scroll", function () {
+      var show = window.scrollY > threshold;
+      if (show !== isShow) {
+        isShow = show;
+        nav.classList.toggle("is-show", show);
+      }
+    }, { passive: true });
+    window.addEventListener("resize", function () {
+      threshold = Math.min(window.innerHeight * 0.6, 480);
+    }, { passive: true });
+  }
+
   /* ---------- 阅读进度条 ---------- */
   function initReadProgress() {
     var bar = document.getElementById("read-progress");
@@ -239,6 +257,7 @@
     initTypewriter();
     initReveal();
     initBackToTop();
+    initFloatingNav();
     initReadProgress();
     initCodeBlocks();
     initArchiveFilter();
