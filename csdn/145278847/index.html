@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<title>《全面解析：数字签名与加密在授权系统中的应用——盒子授权》 · 纪东东</title>
+<meta name="description" content="设备指纹+AES+ECC 数字签名的软件授权系统">
+<meta property="og:type" content="article">
+<meta property="og:title" content="《全面解析：数字签名与加密在授权系统中的应用——盒子授权》">
+<meta property="og:site_name" content="纪东东 · 个人博客">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="/img/og_image.png">
+<link rel="icon" type="image/jpeg" href="/img/avatar.jpg">
+<link rel="stylesheet" href="/css/neo.css">
+<script>var _hmt = _hmt || [];
+(function() {
+    var hm = document.createElement("script");
+    hm.src = "//hm.baidu.com/hm.js?23d4db333099ff1dc8cc9ec5b1ef94cb";
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(hm, s);
+})();</script>
+</head>
+<body class="page-post">
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="aurora" aria-hidden="true"></div>
+<div id="read-progress"></div>
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a class="navbar-brand" href="/">
+      <img src="/img/avatar.jpg" alt="纪东东">
+      <span class="site-name">纪东东</span>
+    </a>
+    <div class="navbar-links">
+      <a href="/">首页</a>
+      <a href="/archives/">归档</a>
+      <a href="/categories/">分类</a>
+      <a href="/tags/">标签</a>
+      <a href="/products.html">产品</a>
+      <a href="/articles.html">文章</a>
+      <a href="/about.html">关于</a>
+      <a class="github" href="https://github.com/jisl1024" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+    </div>
+  </div>
+</nav>
+<main class="article-wrap">
+<div class="article-hero">
+      <span class="cat">CSDN</span>
+      <h1>《全面解析：数字签名与加密在授权系统中的应用——盒子授权》</h1>
+      <div class="article-meta">
+        <span>📅 2025-01-21</span>
+        <span>✍️ 纪东东</span>
+      </div>
+    </div>
+    <div class="article-body">
+<figure class="highlight text"><pre><code>cpu序列号
+root@nld-master:~# cat /proc/cpuinfo | grep Serial | awk '{print $3}'
+root@nld-master:~#
+
+硬盘序列号
+root@nld-master:~# lsblk -o SERIAL | tail -n 1
+00000000000000000001
+
+获取 MAC 地址
+root@nld-virtual-machine:~# cat /sys/class/net/ens160/address
+00-11-22-33-44-55
+
+获取 BIOS UUID
+root@nld-master:~# cat /sys/class/dmi/id/product_uuid
+e1d2c3b4-5678-90ab-cdef-1234567890ab</code></pre></figure>
+<figure class="highlight text"><pre><code>1.初始化时采集设备信息
+	在盒子初始化阶段，获取设备的 MAC 地址关键信息。
+	由于 Docker 容器内获取这些信息可能受限，应在 宿主机 运行时采集并存储。
+2.加密存储 &amp; 防篡改
+	将采集到的设备信息 加密存入文件，确保数据安全。
+	采用 数字签名 验证数据完整性，防止用户篡改信息绕过验证。
+3.混淆文件路径 &amp; 命名
+	采用 sha256(mac + 密钥) 生成文件名，避免用户轻易定位或删除文件。
+4. 验证授权码设备和当前运行设备，读取生成的盒子文件</code></pre></figure>
+<figure class="highlight text"><pre><code>每 10 分钟自动进行一次授权码校验，确保设备仍然符合授权条件。
+如果用户尝试修改 MAC 地址，可能会导致网络断开，从而影响算法的正常运行。
+频繁验证增加修改成本，使用户难以持续伪造 MAC 地址，最终放弃篡改尝试。</code></pre></figure>
+<figure class="highlight text"><pre><code>docker run --rm -it --network host ubuntu /bin/bash</code></pre></figure>
+<figure class="highlight text"><pre><code>时间记录与验证：每次软件运行时，记录当前系统时间，并将其存入文件。下次启动时，验证当前时间是否早于上次记录的时间，若检测到回退，则判定为异常。
+数据加密与签名：对存储的时间数据进行加密，并使用数字签名防篡改，确保文件内容无法被恶意修改。
+文件混淆与隐藏：文件名采用 sha256(mac + 算法ID + 密钥) 生成，确保难以被用户定位和删除。</code></pre></figure>
+<figure class="highlight text"><pre><code>待加密数据:{"algorithmId":"1897464647821430784","boxId":"67c8ff47e3db1ae95498567d","channelNum":10,"createTime":"2025-03-06 09:49:59","endTime":"2026-03-06 09:49:59","eventTypes":"[\"PedestrianIntrusionNotStaff\",\"PedestrianIntrusion\"]","mac":"ab754de0-2386-421b-b2b2-60f48349d6be","nonce":"KY2LUXxOu9DZQgZS","tenantId":"67c8ff47e3db1ae95498567c"}</code></pre></figure>
+<figure class="highlight java"><pre><code>final JSONObject userLicenseMap = new JSONObject();
+userLicenseMap.put("authString", "v2.0/" + nonce);
+userLicenseMap.put("encrypt", encryptAes);
+userLicenseMap.put("sign", signEcdsa);
+System.out.println("userLicenseMap看到的内容:" + userLicenseMap);
+System.out.println("userLicenseMap看到的内容转base64:" + Base64Utils.encodeToString(userLicenseMap.toJSONString().getBytes(StandardCharsets.UTF_8)));</code></pre></figure>
+<figure class="highlight text"><pre><code>authString": "2.0/um2s2wVITNTrJxPB
+2.0：授权码版本
+um2s2wVITNTrJxPB:nonce授权码唯一标识和AES初始变量</code></pre></figure>
+<figure class="highlight java"><pre><code>@Test
+public void license() {
+    final String[] keyPair = JiDigitUtil.genKeyPair(JiDigitUtil.ECC_ALGORITHM);
+    System.out.println("密钥对(公钥/私钥):" + JSON.toJSONString(keyPair));
+    final HashMap&lt;String, Object&gt; data = new HashMap&lt;&gt;();
+    final String nonce = JiDigitUtil.createNonce(16);
+    //租户id
+    data.put("tenantId", IdUtil.objectId());
+    //盒子id 设备id
+    data.put("boxId", IdUtil.objectId());
+    //mac地址
+    data.put("mac", IdUtil.fastUUID());
+    //授权码创建时间
+    data.put("createTime", new DateTime().toString());
+    data.put("nonce", nonce);
+    //算法结束时间
+    data.put("endTime", DateUtil.offsetDay(new Date(), 365).toString());
+    //算法id
+    data.put("algorithmId", IdUtil.getSnowflake(1, 1).nextIdStr());
+    //算法接入相机个数
+    data.put("channelNum", 10);
+    String[] eventTypes = {"PedestrianIntrusionNotStaff", "PedestrianIntrusion"};
+    data.put("eventTypes", JSON.toJSONString(eventTypes));
+
+    System.out.println("==========AES_ALGORITHM加密==================");
+
+    String bodyDataStr = JiDigitUtil.getBodyDataStr(data);
+    final String aesKey = JiDigitUtil.genSecretKey(JiDigitUtil.AES_ALGORITHM);
+    final String encryptAes = JiDigitUtil.encryptAes(bodyDataStr, aesKey, nonce);
+    final String decryptAes = JiDigitUtil.decryptAes(encryptAes, aesKey, nonce);
+    System.out.println(String.format("aesKey:%s,encryptAes:%s", aesKey, encryptAes));
+
+    System.out.println("==========Ecdsa 签名==================");
+    final String signEcdsa = JiDigitUtil.signEcdsa(encryptAes, keyPair[1]);
+    System.out.println("signEcdsa:" + signEcdsa);
+    System.out.println("verifyEcdsa:" + JiDigitUtil.verifyEcdsa(encryptAes, signEcdsa, keyPair[0]));
+    System.out.println("decryptAes:" + decryptAes);
+
+    System.out.println("==========base64==================");
+    final JSONObject userLicenseMap = new JSONObject();
+    userLicenseMap.put("authString", "v2.0/" + nonce);
+    userLicenseMap.put("encrypt", encryptAes);
+    userLicenseMap.put("sign", signEcdsa);
+    System.out.println("userLicenseMap看到的内容:" + userLicenseMap);
+    System.out.println("userLicenseMap看到的内容转base64:" + Base64Utils.encodeToString(userLicenseMap.toJSONString().getBytes(StandardCharsets.UTF_8)));
+}</code></pre></figure>
+<figure class="highlight text"><pre><code>1.签名校验
+	使用 公钥验签，确保授权码未被篡改，来源可信。
+	若签名无效，则直接拒绝授权，防止伪造授权码绕过验证。
+2.解密授权码
+	只有通过验签的授权码才进行解密，提取业务信息（如设备标识、授权时长等）。
+3.身份与时间验证
+	身份验证：检查授权码中的设备信息是否与当前设备匹配。
+	时间验证：校验授权码是否仍在有效期内，防止过期使用。</code></pre></figure>
+<h3 id="总结">总结</h3>
+<p>为了确保授权系统的安全性，我们采用了 ECC 非对称加密 生成签名，并使用 AES 对称加密 保护授权码内容。服务器生成授权码并用 ECC 签名，而客户端通过公钥验证签名，确保数据完整性和来源可信。授权码内容则通过 AES 加密保护，确保敏感信息安全。由于客户端程序暴露在用户端，密钥需嵌入代码并进行编译，防止被替换或提取，同时可以通过代码混淆和反调试等技术增强密钥保护。此外，为防止用户通过修改系统时间绕过授权，系统加入了时间验证机制，同时支持多个设备使用授权码，确保授权管理的灵活性和安全性。此流程能有效防止伪造、篡改、密钥泄露和时间篡改，保障授权系统的安全。</p>
+    </div>
+    <div class="post-nav">
+      <a class="prev" href="/csdn/145343132/"><span class="nav-label">← 上一篇</span><span class="nav-title">【分块解决大文件上传的最佳实践】</span></a>
+      <a class="next" href="/csdn/144967389/"><span class="nav-label">下一篇 →</span><span class="nav-title">群发红包算法：如何让运气和公平并存</span></a>
+    </div>
+</main>
+<footer class="footer">
+  <p>© 2023–2026 纪东东 · Powered by <a href="https://pages.github.com/" target="_blank" rel="noopener">GitHub Pages</a></p>
+</footer>
+<a id="back-to-top" title="回到顶端" href="javascript:;" aria-label="回到顶端">↑</a>
+<script src="/js/neo.js"></script>
+</body>
+</html>
