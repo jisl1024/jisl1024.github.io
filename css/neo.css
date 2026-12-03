@@ -1758,21 +1758,22 @@ span.built_in  { color: #f78c6c; }
 }
 
 /* ===== 文章分享页：极简大博主风（参考 altman / karpathy） ===== */
+/* ===== 文章页：极简大博主风（三合一列表） ===== */
 .blog-head {
-  max-width: 720px;
-  margin: 56px auto 40px;
+  max-width: 760px;
+  margin: 64px auto 36px;
   text-align: left;
 }
 
 .blog-head h1 {
-  font-size: clamp(1.9rem, 3.5vw, 2.5rem);
+  font-size: clamp(2.1rem, 4vw, 2.9rem);
   font-weight: 700;
   letter-spacing: -0.02em;
-  background: linear-gradient(120deg, #eaf2ff 30%, #9db8ff 90%);
+  background: linear-gradient(120deg, #f0f5ff 25%, #9db8ff 60%, #38e1ff 95%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  margin: 0 0 14px;
+  margin: 0 0 16px;
 }
 
 .blog-sub {
@@ -1782,20 +1783,27 @@ span.built_in  { color: #f78c6c; }
   margin: 0;
 }
 
-.writings {
-  max-width: 720px;
-  margin: 0 auto 44px;
+/* 工具栏：搜索 + 筛选同一区域 */
+.w-toolbar {
+  margin-top: 30px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
-.w-cat {
-  font-size: 0.82rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--dim);
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 10px;
-  margin-bottom: 6px;
+.w-toolbar .filter-box {
+  max-width: 100%;
+  margin: 0;
+  border-radius: 999px;
+  padding: 11px 22px;
+  background: rgba(17, 24, 48, 0.35);
+}
+
+.writings {
+  max-width: 760px;
+  margin: 0 auto 56px;
 }
 
 .w-list {
@@ -1804,47 +1812,100 @@ span.built_in  { color: #f78c6c; }
   padding: 0;
 }
 
-.w-list li {
-  border-bottom: 1px solid rgba(140, 160, 255, 0.07);
+/* 年份分隔 */
+.w-year {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 44px 0 10px;
+  font-family: var(--font-mono);
+}
+.w-year:first-child { margin-top: 0; }
+
+.w-year-num {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  opacity: 0.92;
 }
 
-.w-list li:last-child { border-bottom: none; }
+.w-year-count {
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* 列表行：卡片化 hover 体验 */
+.w-list li {
+  border-radius: 12px;
+  transition: background 0.22s;
+}
 
 .w-list a {
   display: flex;
-  align-items: baseline;
-  gap: 16px;
-  padding: 14px 2px;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 16px;
+  border-radius: 12px;
   color: var(--text);
   text-decoration: none;
   font-size: 15.5px;
   line-height: 1.55;
-  transition: color 0.18s;
+  transition: background 0.22s, color 0.22s;
 }
 
+.w-list li:hover {
+  background: rgba(17, 24, 48, 0.5);
+}
 .w-list a:hover { color: var(--cyan); }
 .w-list a:hover time { color: var(--dim); }
 
+.w-title {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 分类小徽章 */
+.w-badge {
+  flex: none;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2.5px 10px;
+  white-space: nowrap;
+  transition: color 0.22s, border-color 0.22s;
+}
+.w-list li[data-cat="ai"]:hover .w-badge {
+  color: var(--violet);
+  border-color: rgba(139, 92, 246, 0.4);
+}
+.w-list li[data-cat="dev"]:hover .w-badge {
+  color: var(--cyan);
+  border-color: rgba(56, 225, 255, 0.4);
+}
+
 .w-list time {
-  margin-left: auto;
   flex: none;
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--dim);
-  opacity: 0.75;
+  opacity: 0.8;
 }
 
 @media (max-width: 560px) {
-  .w-list a { flex-direction: column; gap: 3px; }
-  .w-list time { margin-left: 0; }
+  .w-badge { display: none; }
+  .w-list a { padding: 14px 12px; }
 }
 
-/* ===== 文章分享页：分类筛选 pills ===== */
+/* ===== 文章页：分类筛选 pills ===== */
 .w-filter {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 26px;
 }
 
 .w-pill {
@@ -1877,23 +1938,4 @@ span.built_in  { color: #f78c6c; }
   padding: 30px 0 10px;
   margin: 0;
 }
-
-.w-year {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  color: var(--dim);
-  margin: 38px 0 4px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.w-year::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, rgba(140, 160, 255, 0.18), transparent);
-}
-.w-year:first-child { margin-top: 0; }
 

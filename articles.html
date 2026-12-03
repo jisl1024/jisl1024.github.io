@@ -46,45 +46,47 @@
   <header class="blog-head">
     <h1>文章</h1>
     <p class="blog-sub">写作关于 AI、编程与工程实践。<br>公众号「纪东东」同步更新，这里收录全部长文。</p>
-    <input id="wSearch" class="filter-box" type="search" placeholder="🔍 输入关键词，实时筛选…">
-    <div class="w-filter" id="wFilter">
-      <button class="w-pill active" data-cat="all">全部</button>
-      <button class="w-pill" data-cat="ai">AI 与技术</button>
-      <button class="w-pill" data-cat="dev">编程与开发</button>
-      <button class="w-pill" data-cat="life">生活与读书</button>
+    <div class="w-toolbar">
+      <input id="wSearch" class="filter-box" type="search" placeholder="🔍 搜索文章…">
+      <div class="w-filter" id="wFilter">
+        <button class="w-pill active" data-cat="all">全部</button>
+        <button class="w-pill" data-cat="ai">AI 与技术</button>
+        <button class="w-pill" data-cat="dev">编程与开发</button>
+        <button class="w-pill" data-cat="life">生活与读书</button>
+      </div>
     </div>
   </header>
 
   <section class="writings" id="wList">
-    <div class="w-year" data-year="2025">2025</div>
+    <div class="w-year" data-year="2025"><span class="w-year-num">2025</span><span class="w-year-count">7 posts</span></div>
     <ul>
-      <li data-cat="ai"><a href="/posts/151176154/">机器学习——决策树算法实现一个挑好西瓜的程序</a><time>2025-09-04</time></li>
-      <li data-cat="ai"><a href="/posts/151116201/">机器学习——使用K近邻算法实现一个识别手写数字系统</a><time>2025-09-03</time></li>
-      <li data-cat="dev"><a href="/posts/148309229/">做一个实用的节假日工具</a><time>2025-08-30</time></li>
-      <li data-cat="dev"><a href="/posts/146914660/">百万级 Excel 数据导出最佳实践</a><time>2025-04-01</time></li>
-      <li data-cat="dev"><a href="/posts/145343132/">【分块解决大文件上传的最佳实践】</a><time>2025-02-05</time></li>
-      <li data-cat="ai"><a href="/posts/145278847/">《全面解析：数字签名与加密在授权系统中的应用——盒子授权》</a><time>2025-01-21</time></li>
-      <li data-cat="dev"><a href="/posts/144967389/">群发红包算法：如何让运气和公平并存</a><time>2025-01-06</time></li>
+      <li data-cat="ai"><a href="/posts/151176154/"><span class="w-title">机器学习——决策树算法实现一个挑好西瓜的程序</span><span class="w-badge">AI 与技术</span><time>09-04</time></a></li>
+      <li data-cat="ai"><a href="/posts/151116201/"><span class="w-title">机器学习——使用K近邻算法实现一个识别手写数字系统</span><span class="w-badge">AI 与技术</span><time>09-03</time></li>
+      <li data-cat="dev"><a href="/posts/148309229/"><span class="w-title">做一个实用的节假日工具</span><span class="w-badge">编程与开发</span><time>08-30</time></a></li>
+      <li data-cat="dev"><a href="/posts/146914660/"><span class="w-title">百万级 Excel 数据导出最佳实践</span><span class="w-badge">编程与开发</span><time>04-01</time></a></li>
+      <li data-cat="dev"><a href="/posts/145343132/"><span class="w-title">【分块解决大文件上传的最佳实践】</span><span class="w-badge">编程与开发</span><time>02-05</time></a></li>
+      <li data-cat="ai"><a href="/posts/145278847/"><span class="w-title">《全面解析：数字签名与加密在授权系统中的应用——盒子授权》</span><span class="w-badge">AI 与技术</span><time>01-21</time></a></li>
+      <li data-cat="dev"><a href="/posts/144967389/"><span class="w-title">群发红包算法：如何让运气和公平并存</span><span class="w-badge">编程与开发</span><time>01-06</time></a></li>
     </ul>
-    <div class="w-year" data-year="2024">2024</div>
+    <div class="w-year" data-year="2024"><span class="w-year-num">2024</span><span class="w-year-count">7 posts</span></div>
     <ul>
-      <li data-cat="dev"><a href="/posts/141679991/">数据库分库分表的艺术：提升性能与可扩展性的秘籍</a><time>2024-09-03</time></li>
-      <li data-cat="dev"><a href="/posts/138717718/">数据结构之图——探索图论的奥秘</a><time>2024-05-11</time></li>
-      <li data-cat="dev"><a href="/posts/134535257/">探索计算机的小数世界：从二进制到无限精度</a><time>2024-04-11</time></li>
-      <li data-cat="dev"><a href="/posts/136623395/">数据库之舞：MySQL 数据结构的美妙之旅</a><time>2024-03-12</time></li>
-      <li data-cat="dev"><a href="/posts/136509402/">Redis悠游记：缓存技术的奇迹（二）</a><time>2024-03-08</time></li>
-      <li data-cat="dev"><a href="/posts/136484070/">Redis悠游记：缓存技术的奇迹——数据结构</a><time>2024-03-06</time></li>
-      <li data-cat="ai"><a href="/posts/135910752/">【JiChat】基于Netty打造百万级用户IM平台：探索可扩展和高性能通信的威力</a><time>2024-01-29</time></li>
+      <li data-cat="dev"><a href="/posts/141679991/"><span class="w-title">数据库分库分表的艺术：提升性能与可扩展性的秘籍</span><span class="w-badge">编程与开发</span><time>09-03</time></a></li>
+      <li data-cat="dev"><a href="/posts/138717718/"><span class="w-title">数据结构之图——探索图论的奥秘</span><span class="w-badge">编程与开发</span><time>05-11</span></a></li>
+      <li data-cat="dev"><a href="/posts/134535257/"><span class="w-title">探索计算机的小数世界：从二进制到无限精度</span><span class="w-badge">编程与开发</span><time>04-11</time></a></li>
+      <li data-cat="dev"><a href="/posts/136623395/"><span class="w-title">数据库之舞：MySQL 数据结构的美妙之旅</span><span class="w-badge">编程与开发</span><time>03-12</span></a></li>
+      <li data-cat="dev"><a href="/posts/136509402/"><span class="w-title">Redis悠游记：缓存技术的奇迹（二）</span><span class="w-badge">编程与开发</span><time>03-08</span></a></li>
+      <li data-cat="dev"><a href="/posts/136484070/"><span class="w-title">Redis悠游记：缓存技术的奇迹——数据结构</span><span class="w-badge">编程与开发</span><time>03-06</time></a></li>
+      <li data-cat="ai"><a href="/posts/135910752/"><span class="w-title">【JiChat】基于Netty打造百万级用户IM平台：探索可扩展和高性能通信的威力</span><span class="w-badge">AI 与技术</span><time>01-29</span></a></li>
     </ul>
-    <div class="w-year" data-year="2023">2023</div>
+    <div class="w-year" data-year="2023"><span class="w-year-num">2023</span><span class="w-year-count">3 posts</span></div>
     <ul>
-      <li data-cat="ai"><a href="/posts/135179729/">密码学之美——密码学总结和对外开放接口实现</a><time>2023-12-24</time></li>
-      <li data-cat="dev"><a href="/2023/11/17/Java手动实现一个双色球游戏，每天自己买个彩票玩/">Java手动实现一个双色球游戏，每天自己买个彩票玩</a><time>2023-11-17</time></li>
-      <li data-cat="dev"><a href="/2023/11/16/统一支付接口，无限扩展不同支付服务工具包实现。【开箱即用】（可用于生产环境中）/">统一支付接口，无限扩展不同支付服务工具包实现。【开箱即用】（可用于生产环境中）</a><time>2023-11-16</time></li>
+      <li data-cat="ai"><a href="/posts/135179729/"><span class="w-title">密码学之美——密码学总结和对外开放接口实现</span><span class="w-badge">AI 与技术</span><time>12-24</time></a></li>
+      <li data-cat="dev"><a href="/2023/11/17/Java手动实现一个双色球游戏，每天自己买个彩票玩/"><span class="w-title">Java手动实现一个双色球游戏，每天自己买个彩票玩</span><span class="w-badge">编程与开发</span><time>11-17</time></a></li>
+      <li data-cat="dev"><a href="/2023/11/16/统一支付接口，无限扩展不同支付服务工具包实现。【开箱即用】（可用于生产环境中）/"><span class="w-title">统一支付接口，无限扩展不同支付服务工具包实现。【开箱即用】（可用于生产环境中）</span><span class="w-badge">编程与开发</span><time>11-16</time></a></li>
     </ul>
-    <div class="w-year" data-year="2022">2022</div>
+    <div class="w-year" data-year="2022"><span class="w-year-num">2022</span><span class="w-year-count">1 post</span></div>
     <ul>
-      <li data-cat="dev"><a href="/2023/11/14/【版本号比较工具-（算法版）】/">【版本号比较工具-（算法版）】</a><time>2022-08-29</time></li>
+      <li data-cat="dev"><a href="/2023/11/14/【版本号比较工具-（算法版）】/"><span class="w-title">【版本号比较工具-（算法版）】</span><span class="w-badge">编程与开发</span><time>08-29</time></li>
     </ul>
     <p class="w-empty" id="wEmpty" hidden>没有匹配的文章，换个关键词试试。</p>
   </section>
