@@ -1838,3 +1838,42 @@ span.built_in  { color: #f78c6c; }
   .w-list a { flex-direction: column; gap: 3px; }
   .w-list time { margin-left: 0; }
 }
+
+/* ===== 文章分享页：分类筛选 pills ===== */
+.w-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.w-pill {
+  font-family: inherit;
+  font-size: 13px;
+  padding: 7px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.w-pill:hover {
+  color: var(--text);
+  border-color: var(--border-glow);
+}
+
+.w-pill.active {
+  color: var(--cyan);
+  border-color: rgba(56, 225, 255, 0.45);
+  background: rgba(56, 225, 255, 0.08);
+}
+
+.w-empty {
+  text-align: center;
+  color: var(--dim);
+  font-size: 14px;
+  padding: 30px 0 10px;
+  margin: 0;
+}
