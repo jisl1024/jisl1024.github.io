@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<title>数据库分库分表的艺术：提升性能与可扩展性的秘籍 · 纪东东</title>
+<meta name="description" content="基因法雪花ID+CRC32+ShardingSphere 分库分表">
+<meta property="og:type" content="article">
+<meta property="og:title" content="数据库分库分表的艺术：提升性能与可扩展性的秘籍">
+<meta property="og:site_name" content="纪东东 · 个人博客">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="/img/og_image.png">
+<link rel="icon" type="image/jpeg" href="/img/avatar.jpg">
+<link rel="stylesheet" href="/css/neo.css">
+<script>var _hmt = _hmt || [];
+(function() {
+    var hm = document.createElement("script");
+    hm.src = "//hm.baidu.com/hm.js?23d4db333099ff1dc8cc9ec5b1ef94cb";
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(hm, s);
+})();</script>
+</head>
+<body class="page-post">
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="aurora" aria-hidden="true"></div>
+<div id="read-progress"></div>
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a class="navbar-brand" href="/">
+      <img src="/img/avatar.jpg" alt="纪东东">
+      <span class="site-name">纪东东</span>
+    </a>
+    <div class="navbar-links">
+      <a href="/">首页</a>
+      <a href="/archives/">归档</a>
+      <a href="/categories/">分类</a>
+      <a href="/tags/">标签</a>
+      <a href="/products.html">产品</a>
+      <a href="/articles.html">文章</a>
+      <a href="/about.html">关于</a>
+      <a class="github" href="https://github.com/jisl1024" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+    </div>
+  </div>
+</nav>
+<main class="article-wrap">
+<div class="article-hero">
+      <span class="cat">编程与开发</span>
+      <h1>数据库分库分表的艺术：提升性能与可扩展性的秘籍</h1>
+      <div class="article-meta">
+        <span>📅 2024-09-03</span>
+        <span>✍️ 纪东东</span>
+      </div>
+    </div>
+    <div class="article-body">
+<figure class="highlight java"><pre><code>/**
+ * shardingKey获取数据库index
+ */
+public static int indexDbByShardingKey(String shardingKey, int shardingCount) {
+    final int shardingKeyMod = getShardingKeyMod(shardingKey);
+    return shardingKeyMod / 32 % shardingCount;
+}
+
+/**
+ * shardingKey获取表index
+ */
+public static int indexTableByShardingKey(String shardingKey, int shardingCount) {
+    final int shardingKeyMod = getShardingKeyMod(shardingKey);
+    return shardingKeyMod % 32 % shardingCount;
+}</code></pre></figure>
+<figure class="highlight java"><pre><code>final int[] dp = new int[1024];
+for (int i = 0; i &lt; 3000; i++) {
+    final int shardingKeyMod = (int) (UniqueIdUtil.getUniqueId()%1024);
+    dp[shardingKeyMod] += 1;
+}
+Arrays.sort(dp);
+System.out.println(Arrays.toString(dp));
+System.out.println("差值:" + (dp[1023] - dp[0]));</code></pre></figure>
+<figure class="highlight text"><pre><code>[0, 0, 0, 0, ..., 0, 1, 3, 3, 6, 47, 53, 54, 55, 679, 681, 691, 727]
+差值:727</code></pre></figure>
+<figure class="highlight java"><pre><code>public static int getShardingKeyMod(String shardingKey) {
+    // 创建CRC32对象
+    CRC32 crc32 = new CRC32();
+    // 更新CRC32对象的校验和
+    crc32.update(shardingKey.getBytes());
+    // 获取计算得到的CRC32校验和值
+    long crcValue = crc32.getValue();
+    return (int) (crcValue % MOD);
+}</code></pre></figure>
+<figure class="highlight text"><pre><code>[0, 0, ..., 1, 1, ..., 2, 2, ..., 3, ..., 4, ..., 5, ..., 6, ..., 7, 8, 8, 9, 9, 11]
+差值:11</code></pre></figure>
+<figure class="highlight text"><pre><code>第一位为未使用(符号位表示正数)，接下来的41位为毫秒级时间(41位的长度可以使用69年)
+然后是5位datacenterId和5位workerId(10位的长度最多支持部署1024个节点）
+最后12位是毫秒内的计数（12位的计数顺序号支持每个节点每毫秒产生4096个ID序号）
+符号位（1bit）- 时间戳相对值（41bit）- 数据中心标志（5bit）- 机器标志（5bit）- 递增序号（12bit）
+0 - 0000000000 0000000000 0000000000 0000000000 0 - 00000 - 00000 - 000000000000
+并且可以通过生成的id反推出生成时间,datacenterId和workerId</code></pre></figure>
+<figure class="highlight java"><pre><code>我这边修改的方案是 
+	private static final long WORKER_ID_BITS = 10L;   多了5位
+	//    5位改成4位，支持16
+	private static final long DATA_CENTER_ID_BITS = 4L;  少了1位
+	//    12位改成8位支持256
+	private static final long SEQUENCE_BITS = 8L;   少了4位</code></pre></figure>
+<figure class="highlight java"><pre><code>/**
+ * 通过uniqueId获取 数据库index
+ */
+public static int indexDbByUniqueId(Long uniqueId, int shardingCount) {
+    final long workerId = Singleton.get(SnowflakeId.class).getWorkerId(uniqueId);
+    int shardingKeyMod = (int) workerId;
+    return shardingKeyMod / 32 % shardingCount;
+}
+
+/**
+ * 通过uniqueId获取 表index
+ */
+public static int indexTableByUniqueId(Long uniqueId, int shardingCount) {
+    final long workerId = Singleton.get(SnowflakeId.class).getWorkerId(uniqueId);
+    int shardingKeyMod = (int) workerId;
+    return shardingKeyMod % 32 % shardingCount;
+}</code></pre></figure>
+<figure class="highlight java"><pre><code>private static String getUniqueNo(String shardingKey, int length) {
+    String shardingKeyModStr = StringUtils.isEmpty(shardingKey) ? "" : String.format("%04d", UniqueIdUtil.getShardingKeyMod(shardingKey));
+    StringBuilder sb = new StringBuilder(length);
+    sb.append(shardingKeyModStr);
+    // 生成前n-1位随机数字
+    for (int i = 0; i &lt; length - 1 - shardingKeyModStr.length(); i++) {
+        int digit = (int) (Math.random() * 10);
+        sb.append(digit);
+    }
+    // 计算校验和，使最后一位满足Luhn算法
+    int sum = 0;
+    for (int i = 0; i &lt; length - 1; i++) {
+        int digit = Integer.parseInt(sb.substring(i, i + 1));
+        if ((i % 2) == (length % 2)) {
+            digit *= 2;
+            if (digit &gt; 9) {
+                digit -= 9;
+            }
+        }
+        sum += digit;
+    }
+    int checksum = (10 - (sum % 10)) % 10;
+    // 添加校验和到末尾
+    sb.append(checksum);
+    return sb.toString();
+}</code></pre></figure>
+<figure class="highlight java"><pre><code>public class DBHashSlotComplexAlgorithm implements ComplexKeysShardingAlgorithm {
+
+    @Override
+    public Collection&lt;String&gt; doSharding(Collection availableTargetNames, ComplexKeysShardingValue shardingValue) {
+        final int shardingCount = availableTargetNames.size();
+        final Object[] availableTargetNameArray = availableTargetNames.toArray();
+        final Map shardingValuesMap = shardingValue.getColumnNameAndShardingValuesMap();
+        List rest = new ArrayList&lt;&gt;();
+        // 主键
+        final Collection orderIds = (Collection) shardingValuesMap.get(ShardingConstants.DEFAULT_PRIMARY_KEY);
+        if (orderIds != null &amp;&amp; !orderIds.isEmpty()) {
+            for (Object obj : orderIds) {
+                Long id = Long.valueOf(obj.toString());
+                final int index = UniqueIdUtil.indexDbByUniqueId(id, shardingCount);
+                rest.add(availableTargetNameArray[index]);
+            }
+        }
+        if (!rest.isEmpty()) {
+            return rest;
+        }
+        final Collection userIds = (Collection) shardingValuesMap.get(ShardingConstants.USER_ID);
+        if (userIds != null &amp;&amp; !userIds.isEmpty()) {
+            for (Object obj : userIds) {
+                final int index = UniqueIdUtil.indexDbByShardingKey(obj.toString(), shardingCount);
+                rest.add(availableTargetNameArray[index]);
+            }
+        }
+        return rest;
+    }
+}</code></pre></figure>
+<figure class="highlight java"><pre><code>@Component
+public class TableHashSlotComplexAlgorithm implements ComplexKeysShardingAlgorithm {
+
+    @Override
+    public Collection&lt;String&gt; doSharding(Collection availableTargetNames, ComplexKeysShardingValue shardingValue) {
+        final int shardingCount = availableTargetNames.size();
+        final Object[] availableTargetNameArray = availableTargetNames.toArray();
+        final Map shardingValuesMap = shardingValue.getColumnNameAndShardingValuesMap();
+        List rest = new ArrayList&lt;&gt;();
+        // 主键
+        final Collection orderIds = (Collection) shardingValuesMap.get(ShardingConstants.DEFAULT_PRIMARY_KEY);
+        if (orderIds != null &amp;&amp; !orderIds.isEmpty()) {
+            for (Object obj : orderIds) {
+                Long id = Long.valueOf(obj.toString());
+                final int index = UniqueIdUtil.indexTableByUniqueId(id, shardingCount);
+                rest.add(availableTargetNameArray[index]);
+            }
+        }
+        if (!rest.isEmpty()) {
+            return rest;
+        }
+        final Collection userIds = (Collection) shardingValuesMap.get(ShardingConstants.USER_ID);
+        if (userIds != null &amp;&amp; !userIds.isEmpty()) {
+            for (Object obj : userIds) {
+                final int index = UniqueIdUtil.indexTableByShardingKey(obj.toString(), shardingCount);
+                rest.add(availableTargetNameArray[index]);
+            }
+        }
+        return rest;
+    }
+}</code></pre></figure>
+<figure class="highlight yaml"><pre><code>shardingsphere:
+  sharding:
+    tables:
+      t_order:
+        # 真实表
+        actualDataNodes: m$-&gt;{0..1}.t_order_$-&gt;{0..31}
+        # 分库策略
+        databaseStrategy:
+          complex:
+            sharding-columns: order_id,user_id
+            algorithm-class-name: com.github.ji.shardingjdbc.core.sharding.DBHashSlotComplexAlgorithm
+        # 分表策略
+        tableStrategy:
+          complex:
+            sharding-columns: order_id,user_id
+            algorithm-class-name: com.github.ji.shardingjdbc.core.sharding.TableHashSlotComplexAlgorithm
+    default-data-source-name: m0 # 默认数据源，仅在执行 CREATE TABLE 创建单表时有效。缺失值为空，表示随机单播路由。</code></pre></figure>
+<figure class="highlight java"><pre><code>@Test
+public void testInsert() {
+    Long userId = 1830426957730264832L;
+    for (int i = 0; i &lt; 1; i++) {
+        Order order = new Order();
+        order.setOrderId(uniqueIdManager.getUniqueId(userId));
+        order.setUserId(userId);
+        order.setState(0);
+        order.setTotalPrice(new BigDecimal((i + 1) * 5));
+        order.setCreateTime(new Date());
+        order.setUpdateTime(order.getCreateTime());
+        orderService.save(order);
+    }
+}</code></pre></figure>
+<figure class="highlight text"><pre><code>2024-09-03 09:01:19.189  INFO 7136 --- [main] ShardingSphere-SQL : Logic SQL: INSERT INTO t_order ( order_id, user_id, total_price, state, create_time, update_time ) VALUES ( ?, ?, ?, ?, ?, ? )
+
+2024-09-03 09:01:19.190  INFO 7136 --- [main] ShardingSphere-SQL : Actual SQL: m0 ::: INSERT INTO t_order_7 ( order_id, user_id, total_price, state, create_time, update_time ) VALUES (?, ?, ?, ?, ?, ?) ::: [1830773027970680576, 1830426957730264832, 5, 0, 2024-09-03 09:01:18.643, 2024-09-03 09:01:18.643]</code></pre></figure>
+<figure class="highlight java"><pre><code>@Test
+public void testListByIds() {
+    // 主键查询需要查每个表过去
+    List&lt;Long&gt; idList = Arrays.asList(1830773027970680576L, 1830432169966634753L);
+    List&lt;Order&gt; orderList = orderService.listByIds(idList);
+    System.out.println("orderList返回:" + orderList);
+}</code></pre></figure>
+<figure class="highlight java"><pre><code>@Test
+public void testSelectList() {
+    final LambdaQueryWrapper&lt;Order&gt; queryWrapper = new LambdaQueryWrapper&lt;&gt;();
+    queryWrapper.eq(Order::getUserId, 1830426957730264832L);
+    queryWrapper.between(Order::getCreateTime, "2023-09-02 09:38:14", "2024-09-03 09:38:14");
+    List&lt;Order&gt; orderList = orderService.list(queryWrapper);
+    System.out.println("orderList返回条数:" + orderList.size());
+}</code></pre></figure>
+<figure class="highlight text"><pre><code>default-data-source-name: m0 # 默认数据源，仅在执行 CREATE TABLE 创建单表时有效。缺失值为空，表示随机单播路由。</code></pre></figure>
+<h3 id="源码地址">源码地址</h3>
+<p><a href="https://github.com/jsl1992/JCommon/tree/master/JShardingJDBC" target="_blank" rel="noopener">GitHub地址</a></p>
+<h3 id="结尾">结尾</h3>
+<p>这边说得分库分表实际还遗留问题：</p>
+<p>（1）id生成的方案，导致最多只能1024个库。将来如果业务井喷式发展，无法满足条件那么还需要修改。目前设计理论支持一天一千万的订单数据。不过因为是hash映射，那么会存在有的表数据很多，而有的分配很少。笔者不太喜欢主键id设计成string类型，这个性能占用空间都比较差。各有利弊吧。</p>
+<p>（2）数据迁移。大多数应用在一开始设计没有将id和订单号加入分片信息，那么所有id和订单号都要修改。同时将原来一张表里数据都迁移到分片后的表。这个过程特别像hashmap里的rehash过程，笔者个人觉得整个思想也是借鉴了他们。一般数据迁移都要求不停机更新，这边数据迁移过程比较麻烦。迁移一般用阿里的canal，用binlog进行同步。</p>
+<p>（3）以上是抛砖引玉，如果哪些有不完善或者有更好的实现方案。欢迎大家一起讨论，将这个问题解决方案做得更好。</p>
+    </div>
+    <div class="post-nav">
+      <a class="prev" href="/posts/144967389/"><span class="nav-label">← 上一篇</span><span class="nav-title">群发红包算法：如何让运气和公平并存</span></a>
+      <a class="next" href="/posts/138717718/"><span class="nav-label">下一篇 →</span><span class="nav-title">数据结构之图——探索图论的奥秘</span></a>
+    </div>
+</main>
+<footer class="footer">
+  <p>© 2023–2026 纪东东 · Powered by <a href="https://pages.github.com/" target="_blank" rel="noopener">GitHub Pages</a></p>
+</footer>
+<a id="back-to-top" title="回到顶端" href="javascript:;" aria-label="回到顶端">↑</a>
+<script src="/js/neo.js"></script>
+</body>
+</html>

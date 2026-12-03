@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<title>百万级 Excel 数据导出最佳实践 · 纪东东</title>
+<meta name="description" content="EasyExcel 分批查询+分页写入，百万数据 4.5 秒">
+<meta property="og:type" content="article">
+<meta property="og:title" content="百万级 Excel 数据导出最佳实践">
+<meta property="og:site_name" content="纪东东 · 个人博客">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="/img/og_image.png">
+<link rel="icon" type="image/jpeg" href="/img/avatar.jpg">
+<link rel="stylesheet" href="/css/neo.css">
+<script>var _hmt = _hmt || [];
+(function() {
+    var hm = document.createElement("script");
+    hm.src = "//hm.baidu.com/hm.js?23d4db333099ff1dc8cc9ec5b1ef94cb";
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(hm, s);
+})();</script>
+</head>
+<body class="page-post">
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="aurora" aria-hidden="true"></div>
+<div id="read-progress"></div>
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a class="navbar-brand" href="/">
+      <img src="/img/avatar.jpg" alt="纪东东">
+      <span class="site-name">纪东东</span>
+    </a>
+    <div class="navbar-links">
+      <a href="/">首页</a>
+      <a href="/archives/">归档</a>
+      <a href="/categories/">分类</a>
+      <a href="/tags/">标签</a>
+      <a href="/products.html">产品</a>
+      <a href="/articles.html">文章</a>
+      <a href="/about.html">关于</a>
+      <a class="github" href="https://github.com/jisl1024" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+    </div>
+  </div>
+</nav>
+<main class="article-wrap">
+<div class="article-hero">
+      <span class="cat">编程与开发</span>
+      <h1>百万级 Excel 数据导出最佳实践</h1>
+      <div class="article-meta">
+        <span>📅 2025-04-01</span>
+        <span>✍️ 纪东东</span>
+      </div>
+    </div>
+    <div class="article-body">
+<figure class="highlight text"><pre><code>思路如下：
+
+分页查询数据：将 100 万条数据 分成多个批次，每次查询 1 万条，减少数据库压力。
+
+循环写入 Excel：查询到 1 万条数据后，立即写入 Excel，避免一次性加载所有数据到内存。
+
+封装导出方法：将 分页查询 + 写入逻辑 封装成通用方法，自动处理大数据导出。</code></pre></figure>
+<figure class="highlight java"><pre><code>package com.ji.jichat.excel.util.service;
+
+import cn.hutool.core.date.StopWatch;
+import com.alibaba.excel.EasyExcel;
+import com.alibaba.excel.ExcelWriter;
+import com.alibaba.excel.write.metadata.WriteSheet;
+import com.github.pagehelper.ISelect;
+import com.ji.jichat.common.pojo.PageDTO;
+import com.ji.jichat.common.pojo.PageVO;
+import com.ji.jichat.mybatis.util.JiPageHelper;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.util.concurrent.TimeUnit;
+
+@Service
+@Slf4j
+public class ExcelExportService&lt;T&gt; {
+
+    /**
+     * 每次查询的默认分页大小
+     **/
+    private static final int DEFAULT_PAGE_SIZE = 5000;
+
+    /**
+     * 导出excel
+     *
+     * @param fileName       导出文件名
+     * @param query          导出的查询方法
+     * @param dataModelClass 导出返回实体类
+     * @author jisl on 2025/2/6 14:58
+     **/
+    public void exportToExcel(String fileName, ISelect query, Class&lt;T&gt; dataModelClass) {
+        // 获取总记录数
+        final StopWatch stopWatch = new StopWatch("导出开始:" + fileName);
+        stopWatch.start("总数查询");
+        final long totalRecords = JiPageHelper.doSelectPageInfo(new PageDTO(1, 10), query).getTotal();
+        final long totalPages = (totalRecords + DEFAULT_PAGE_SIZE - 1) / DEFAULT_PAGE_SIZE;
+        log.info("导出totalRecords=%s,totalPages=%s", totalRecords, totalPages);
+        stopWatch.stop();
+        stopWatch.start("分页导出");
+        // 创建 ExcelWriter 对象
+        final ExcelWriter excelWriter = EasyExcel.write(fileName).build();
+        // 分页查询并写入数据
+        for (int currentPage = 1; currentPage &lt;= totalPages; currentPage++) {
+            // 分页查询数据
+            final PageVO&lt;T&gt; pageVO = JiPageHelper.doSelectPageInfo(new PageDTO(currentPage, DEFAULT_PAGE_SIZE), query);
+            // 写入数据到当前页的Sheet
+            WriteSheet writeSheet = EasyExcel.writerSheet("Sheet " + currentPage).head(dataModelClass).build();
+            excelWriter.write(pageVO.getList(), writeSheet);
+        }
+        // 完成写入
+        excelWriter.finish();
+        stopWatch.stop();
+        log.info("导出用时:" + stopWatch.prettyPrint(TimeUnit.MILLISECONDS));
+    }
+}</code></pre></figure>
+<figure class="highlight java"><pre><code>@Test
+public void exportDataToExcel() {
+    ExcelExportService excelExportService = new ExcelExportService();
+    final SystemSmsCodePageDTO dto = SystemSmsCodePageDTO.builder().build();
+    excelExportService.exportToExcel("C:\\Newand\\file\\导出测试.xlsx", () -&gt; systemSmsCodeService.page(dto), SystemSmsCodeExcelVO.class);
+}</code></pre></figure>
+<figure class="highlight text"><pre><code>导出用时:StopWatch '导出开始:C:\Newand\file\导出测试.xlsx': running time = 4528 ms
+---------------------------------------------
+ms         %     Task name
+---------------------------------------------
+000000477  11%   总数查询
+000004051  89%   分页导出</code></pre></figure>
+<figure class="highlight text"><pre><code>响应超时：HTTP 请求有超时时间，长时间等待会导致请求失败。
+
+用户体验差：用户需要长时间等待，无法进行其他操作。</code></pre></figure>
+<figure class="highlight text"><pre><code>用户提交导出请求 → 后台异步处理，立即返回任务提交成功的响应。
+
+后台任务生成 Excel → 任务执行完成后，将文件存储至服务器或云存储。
+
+用户个人中心查看进度 → 处理完成后，用户可以在个人中心查看并下载文件。</code></pre></figure>
+<h3 id="总结">总结</h3>
+<p>以上是笔者在大数据导出方面的一些实践经验分享，希望对大家有所帮助。</p>
+    </div>
+    <div class="post-nav">
+      <a class="prev" href="/posts/148309229/"><span class="nav-label">← 上一篇</span><span class="nav-title">做一个实用的节假日工具</span></a>
+      <a class="next" href="/posts/145343132/"><span class="nav-label">下一篇 →</span><span class="nav-title">【分块解决大文件上传的最佳实践】</span></a>
+    </div>
+</main>
+<footer class="footer">
+  <p>© 2023–2026 纪东东 · Powered by <a href="https://pages.github.com/" target="_blank" rel="noopener">GitHub Pages</a></p>
+</footer>
+<a id="back-to-top" title="回到顶端" href="javascript:;" aria-label="回到顶端">↑</a>
+<script src="/js/neo.js"></script>
+</body>
+</html>

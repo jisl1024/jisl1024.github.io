@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<title>【分块解决大文件上传的最佳实践】 · 纪东东</title>
+<meta name="description" content="分块/断点续传/秒传，大文件上传全流程">
+<meta property="og:type" content="article">
+<meta property="og:title" content="【分块解决大文件上传的最佳实践】">
+<meta property="og:site_name" content="纪东东 · 个人博客">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="/img/og_image.png">
+<link rel="icon" type="image/jpeg" href="/img/avatar.jpg">
+<link rel="stylesheet" href="/css/neo.css">
+<script>var _hmt = _hmt || [];
+(function() {
+    var hm = document.createElement("script");
+    hm.src = "//hm.baidu.com/hm.js?23d4db333099ff1dc8cc9ec5b1ef94cb";
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(hm, s);
+})();</script>
+</head>
+<body class="page-post">
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="aurora" aria-hidden="true"></div>
+<div id="read-progress"></div>
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a class="navbar-brand" href="/">
+      <img src="/img/avatar.jpg" alt="纪东东">
+      <span class="site-name">纪东东</span>
+    </a>
+    <div class="navbar-links">
+      <a href="/">首页</a>
+      <a href="/archives/">归档</a>
+      <a href="/categories/">分类</a>
+      <a href="/tags/">标签</a>
+      <a href="/products.html">产品</a>
+      <a href="/articles.html">文章</a>
+      <a href="/about.html">关于</a>
+      <a class="github" href="https://github.com/jisl1024" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+    </div>
+  </div>
+</nav>
+<main class="article-wrap">
+<div class="article-hero">
+      <span class="cat">编程与开发</span>
+      <h1>【分块解决大文件上传的最佳实践】</h1>
+      <div class="article-meta">
+        <span>📅 2025-02-05</span>
+        <span>✍️ 纪东东</span>
+      </div>
+    </div>
+    <div class="article-body">
+<figure class="highlight text"><pre><code>(1)将大文件分成多个小块：通过设定每个块的大小（例如，10MB），将大文件拆分为多个小文件块。
+(2)逐块上传：每次上传一个文件块，直到文件上传完毕。
+(3)服务器接收并合并文件块：服务器端接收每个文件块并在所有块上传完成后合并成一个完整的文件。</code></pre></figure>
+<figure class="highlight java"><pre><code>@PostMapping(value = "saveFileMetadata")
+public ResponseEntity&lt;String&gt; saveFileMetadata(@RequestBody FileMetadata fileMetadata) {
+    log.info("fileMetadata文件名:{}", fileMetadata.getFileName());
+    fileMetadata.setFileName(FileChunkUtil.generateFileName(fileMetadata.getFileName()));
+    fileMetadata.setChunksUploaded(new boolean[fileMetadata.getChunkCount()]);
+    FileMetadataRepository.put(fileMetadata.getFileName(), fileMetadata);
+    log.info("返回fileMetadata文件名:{}", fileMetadata.getFileName());
+    // 设置响应的Content-Type为UTF-8编码
+    return ResponseEntity.ok()
+            .header("Content-Type", "application/json;charset=UTF-8")
+            .body(fileMetadata.getFileName());
+}</code></pre></figure>
+<figure class="highlight java"><pre><code>public class FileMetadata {
+
+    /**
+     * 文件的大小（单位：字节）
+     */
+    private Long fileSize;
+
+    /**
+     * 文件名
+     */
+    private String fileName;
+
+    /**
+     * 文件的总块数
+     */
+    private Integer chunkCount;
+
+    /**
+     * 文件块的上传状态
+     * 每个元素表示对应块是否上传完成
+     */
+    private boolean[] chunksUploaded;
+}</code></pre></figure>
+<figure class="highlight java"><pre><code>@Test
+public void fileUploadChunkTest() throws IOException {
+    final StopWatch stopWatch = new StopWatch("fileUploadTest");
+    stopWatch.start("saveFileMetadata");
+    File file = new File("C:\\Newand\\file\\上传测试文件\\1GB文件.zip"); // 输入文件路径
+    int chunkSizeInBytes = 10 * 1024 * 1024; // 每个分片的大小为10MB
+    // 获取文件大小
+    long fileSize = file.length();
+    final RestTemplate restTemplate = new RestTemplate();
+    final String resultFileName = saveFileMetadata(file, chunkSizeInBytes, fileSize);
+    log.info(resultFileName);
+    stopWatch.stop();
+    stopWatch.start("chunk");
+    // 打开输入流
+    try (FileInputStream fis = new FileInputStream(file)) {
+        byte[] buffer = new byte[chunkSizeInBytes];
+        int chunkNumber = 0;
+        // 循环读取文件并创建分片
+        while (fis.read(buffer) != -1) {
+            String chunkFileName = file.getName() + ".part" + chunkNumber;
+            File chunkFile = new File(file.getParent(), chunkFileName);
+            // 将当前分片写入磁盘
+            try (FileOutputStream fos = new FileOutputStream(chunkFile)) {
+                fos.write(buffer);
+            }
+            // 上传
+            MultiValueMap&lt;String, Object&gt; body = new LinkedMultiValueMap&lt;&gt;();
+            body.add("file", new FileSystemResource(chunkFile));
+            body.add("chunkNumber", chunkNumber);
+            body.add("filename", resultFileName);
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+            HttpEntity&lt;MultiValueMap&lt;String, Object&gt;&gt; requestEntity = new HttpEntity&lt;&gt;(body, headers);
+            String serverUrl = "http://localhost:8099/file/chunk";
+
+            ResponseEntity&lt;String&gt; response = restTemplate.postForEntity(serverUrl, requestEntity, String.class);
+            System.out.println("Response code: " + response.getStatusCode() + " Response body: " + response.getBody());
+            // 清空缓冲区，以便下次读取
+            buffer = new byte[(int) chunkSizeInBytes];
+            chunkNumber++;
+        }
+    }
+    stopWatch.stop();
+    stopWatch.start("merge");
+    final String result2 = restTemplate.getForObject("http://localhost:8099/file/merge?filename=" + resultFileName, String.class);
+    System.out.println("合并完成：" + result2);
+    stopWatch.stop();
+    System.out.println("用时：" + stopWatch.prettyPrint(TimeUnit.MILLISECONDS));
+}
+
+private String saveFileMetadata(File file, int chunkSizeInBytes, long fileSize) {
+    final long chunkCount = (fileSize + chunkSizeInBytes - 1) / chunkSizeInBytes;
+    final JSONObject jsonObject = new JSONObject();
+    jsonObject.put("fileSize", fileSize);
+    jsonObject.put("fileName", file.getName());
+    jsonObject.put("chunkCount", chunkCount);
+    final String resultFileName = new RestTemplate().postForObject("http://localhost:8099/file/saveFileMetadata", jsonObject, String.class);
+    return resultFileName;
+}</code></pre></figure>
+<figure class="highlight java"><pre><code>package com.ji.helper.controller.file;
+
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+/**
+  * 分片上传
+  * @author jisl on 2025/1/24 14:40
+  **/
+@RestController
+@RequestMapping("/file")
+@Slf4j
+public class FileController {
+
+    @PostMapping(value = "saveFileMetadata")
+    public ResponseEntity&lt;String&gt; saveFileMetadata(@RequestBody FileMetadata fileMetadata) {
+        log.info("fileMetadata文件名:{}", fileMetadata.getFileName());
+        fileMetadata.setFileName(FileChunkUtil.generateFileName(fileMetadata.getFileName()));
+        fileMetadata.setChunksUploaded(new boolean[fileMetadata.getChunkCount()]);
+        FileMetadataRepository.put(fileMetadata.getFileName(), fileMetadata);
+        log.info("返回fileMetadata文件名:{}", fileMetadata.getFileName());
+        // 设置响应的Content-Type为UTF-8编码
+        return ResponseEntity.ok()
+                .header("Content-Type", "application/json;charset=UTF-8")
+                .body(fileMetadata.getFileName());
+    }
+
+    /**
+     * 分块上传文件
+     *
+     * @param chunk 文件块信息
+     * @return 响应
+     */
+    @PostMapping(value = "/chunk")
+    public ResponseEntity&lt;String&gt; chunk(FileUploadChunk chunk) {
+        log.info("分块文件:" + chunk.getFilename());
+        FileChunkUtil.saveFile(chunk);
+        return ResponseEntity.ok("File Chunk Upload Success");
+    }
+
+    /**
+     * 文件合并
+     *
+     * @param filename 文件名
+     * @return 响应
+     */
+    @GetMapping(value = "merge")
+    public ResponseEntity&lt;Void&gt; merge(@RequestParam String filename) {
+        log.info("merge文件名:{}", filename);
+        FileChunkUtil.merge(filename);
+        return ResponseEntity.ok().build();
+    }
+}</code></pre></figure>
+<figure class="highlight java"><pre><code>package com.ji.helper.controller.file;
+
+import cn.hutool.core.date.DateTime;
+import cn.hutool.core.lang.Assert;
+import cn.hutool.core.util.ArrayUtil;
+import lombok.extern.slf4j.Slf4j;
+
+import java.io.BufferedOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+
+/**
+ * @author jisl on 2025/1/24 14:41
+ **/
+@Slf4j
+public class FileChunkUtil {
+
+    public static final String LOCAL_ROOT_DICT = "C:/Newand/file/data";
+
+    public static final String ROOT_DICT = "/data/fileUpload";
+
+    public static void saveFile(FileUploadChunk chunk) {
+        final String tmpFilePath = getTmpFilePath(chunk.getFilename(), chunk.getChunkNumber());
+        log.info("目标文件路径:{}", tmpFilePath);
+        final FileMetadata fileMetadata = FileMetadataRepository.get(chunk.getFilename());
+        try {
+            // 创建目标文件对象
+            File dest = new File(Paths.get(tmpFilePath).toString());
+            checkAndCreateParentDir(dest);
+            chunk.getFile().transferTo(dest);
+            log.info("保存文件执行完毕");
+        } catch (IOException e) {
+            log.error("保存文件失败:", e);
+            throw new RuntimeException("保存文件失败:" + e.getMessage());
+        }
+        // 设置该块文件为已上传
+        fileMetadata.getChunksUploaded()[chunk.getChunkNumber()] = true;
+    }
+
+    private static void checkAndCreateParentDir(File dest) {
+        // 检查父目录是否存在，如果不存在则创建
+        File parentDir = dest.getParentFile();
+        if (parentDir != null &amp;&amp; !parentDir.exists()) {
+            parentDir.mkdirs();  // 创建父目录
+        }
+    }
+
+    public static String generateFileName(String fileName) {
+        return new DateTime().toString("yyyyMMdd") + File.separator + fileName;
+    }
+
+    public static void merge(String filename) {
+        final FileMetadata fileMetadata = FileMetadataRepository.get(filename);
+        Assert.isFalse(ArrayUtil.contains(fileMetadata.getChunksUploaded(), false));
+        File mergeFile = new File(getRootDict(), fileMetadata.getFileName());
+        if (mergeFile.exists()) {
+            mergeFile.delete();
+        }
+        // 检查父目录是否存在，如果不存在则创建
+        checkAndCreateParentDir(mergeFile);
+        try (BufferedOutputStream outputStream = new BufferedOutputStream(Files.newOutputStream(mergeFile.toPath()))) {
+            for (int i = 0; i &lt; fileMetadata.getChunkCount(); i++) {
+                File chunkFile = new File(getTmpFilePath(fileMetadata.getFileName(), i));
+                Files.copy(chunkFile.toPath(), outputStream);
+            }
+        } catch (IOException e) {
+            log.info("File [{}] merge failed", filename, e);
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static String getTmpFilePath(String fileName, int chunkNumber) {
+        return getRootDict() + File.separator + "tmp" + File.separator + fileName + ".part" + chunkNumber;
+    }
+
+    private static boolean isWin() {
+        String os = System.getProperty("os.name");
+        return os.toLowerCase().startsWith("win");
+    }
+
+    private static String getRootDict() {
+        return isWin() ? LOCAL_ROOT_DICT : ROOT_DICT;
+    }
+}</code></pre></figure>
+<figure class="highlight java"><pre><code>package com.ji.helper.controller.file;
+
+import lombok.Data;
+
+@Data
+public class FileMetadata {
+
+    /**
+     * 文件的大小（单位：字节）
+     */
+    private Long fileSize;
+
+    /**
+     * 文件名
+     */
+    private String fileName;
+
+    /**
+     * 文件的总块数
+     */
+    private Integer chunkCount;
+
+    /**
+     * 文件块的上传状态
+     * 每个元素表示对应块是否上传完成
+     */
+    private boolean[] chunksUploaded;
+}</code></pre></figure>
+<figure class="highlight java"><pre><code>package com.ji.helper.controller.file;
+
+import lombok.Data;
+import org.springframework.web.multipart.MultipartFile;
+
+@Data
+public class FileUploadChunk {
+    /**
+     * 当前文件块，从0开始
+     */
+    private Integer chunkNumber;
+
+    /**
+     * 当前块的实际大小（单位：字节）
+     */
+    private Long currentChunkSize;
+
+    /**
+     * 文件名
+     */
+    private String filename;
+
+    /**
+     * 当前分块的文件内容
+     */
+    private MultipartFile file;
+}</code></pre></figure>
+<figure class="highlight java"><pre><code>package com.ji.helper.controller.file;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * @author jisl on 2025/1/23 10:50
+ */
+public class FileMetadataRepository {
+
+    private static final Map&lt;String, FileMetadata&gt; FILE_METADATA_CACHE = new ConcurrentHashMap&lt;&gt;(16);
+
+    private FileMetadataRepository() {
+    }
+
+    public static FileMetadata put(String fileName, FileMetadata channel) {
+        return FILE_METADATA_CACHE.put(fileName, channel);
+    }
+
+    public static FileMetadata get(String fileName) {
+        return FILE_METADATA_CACHE.get(fileName);
+    }
+
+    public static Boolean containsKey(String fileName) {
+        return FILE_METADATA_CACHE.containsKey(fileName);
+    }
+
+    public static void remove(String fileName) {
+        FILE_METADATA_CACHE.remove(fileName);
+    }
+
+    public static int size() {
+        return FILE_METADATA_CACHE.size();
+    }
+
+    public static Map&lt;String, FileMetadata&gt; getCache() {
+        return FILE_METADATA_CACHE;
+    }
+}</code></pre></figure>
+<h3 id="结语">结语</h3>
+<p>分块上传，这边比较适合大文件和网络环境不稳定情景下。这边我尝试在内网环境和外网环境传输1GB大小文件，内网环境下直接上传更快。而在外网环境下则是分块上传明显更快。这边需要根据具体的问题场景，使用合适的解决方案才是最优解。</p>
+    </div>
+    <div class="post-nav">
+      <a class="prev" href="/posts/146914660/"><span class="nav-label">← 上一篇</span><span class="nav-title">百万级 Excel 数据导出最佳实践</span></a>
+      <a class="next" href="/posts/145278847/"><span class="nav-label">下一篇 →</span><span class="nav-title">《全面解析：数字签名与加密在授权系统中的应用——盒子授权》</span></a>
+    </div>
+</main>
+<footer class="footer">
+  <p>© 2023–2026 纪东东 · Powered by <a href="https://pages.github.com/" target="_blank" rel="noopener">GitHub Pages</a></p>
+</footer>
+<a id="back-to-top" title="回到顶端" href="javascript:;" aria-label="回到顶端">↑</a>
+<script src="/js/neo.js"></script>
+</body>
+</html>

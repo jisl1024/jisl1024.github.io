@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<title>做一个实用的节假日工具 · 纪东东</title>
+<meta name="description" content="国务院放假数据 JSON + 判断工作日/休息日工具类">
+<meta property="og:type" content="article">
+<meta property="og:title" content="做一个实用的节假日工具">
+<meta property="og:site_name" content="纪东东 · 个人博客">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="/img/og_image.png">
+<link rel="icon" type="image/jpeg" href="/img/avatar.jpg">
+<link rel="stylesheet" href="/css/neo.css">
+<script>var _hmt = _hmt || [];
+(function() {
+    var hm = document.createElement("script");
+    hm.src = "//hm.baidu.com/hm.js?23d4db333099ff1dc8cc9ec5b1ef94cb";
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(hm, s);
+})();</script>
+</head>
+<body class="page-post">
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="aurora" aria-hidden="true"></div>
+<div id="read-progress"></div>
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a class="navbar-brand" href="/">
+      <img src="/img/avatar.jpg" alt="纪东东">
+      <span class="site-name">纪东东</span>
+    </a>
+    <div class="navbar-links">
+      <a href="/">首页</a>
+      <a href="/archives/">归档</a>
+      <a href="/categories/">分类</a>
+      <a href="/tags/">标签</a>
+      <a href="/products.html">产品</a>
+      <a href="/articles.html">文章</a>
+      <a href="/about.html">关于</a>
+      <a class="github" href="https://github.com/jisl1024" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+    </div>
+  </div>
+</nav>
+<main class="article-wrap">
+<div class="article-hero">
+      <span class="cat">编程与开发</span>
+      <h1>做一个实用的节假日工具</h1>
+      <div class="article-meta">
+        <span>📅 2025-08-30</span>
+        <span>✍️ 纪东东</span>
+      </div>
+    </div>
+    <div class="article-body">
+<figure class="highlight java"><pre><code>@Test
+void testHolidayStatus() {
+    ZonedDateTime now = ZonedDateTime.now(ZoneId.of("Asia/Shanghai"));
+    final int monthValue = now.getMonthValue();
+
+    // 如果当前时间是12月，则优先检查下一年的节假日数据
+    int currentYear = monthValue == 12 ? now.getYear() + 1 : now.getYear();
+    System.out.printf("startYear:%s, currentYear:%s, 一共%s年%n", 
+        HolidayUtil.START_YEAR, currentYear, currentYear - HolidayUtil.START_YEAR + 1);
+
+    for (int year = HolidayUtil.START_YEAR; year &lt;= currentYear; year++) {
+        DateTime holiday = DateUtil.parse(String.format("%s-10-01", year));
+        if (Objects.isNull(HolidayUtil.getHolidayStatus(holiday))) {
+            throw new RuntimeException(String.format("当前已到12月，请补充【%s】年的放假文件", year));
+        }
+        assertTrue(HolidayUtil.isRestDay(holiday));
+    }
+
+    System.out.println(HolidayUtil.isRestDay(DateUtil.parse("2025-09-28")));
+}</code></pre></figure>
+<figure class="highlight java"><pre><code>public class HolidayUtil {
+
+    private static final Map&lt;String, Boolean&gt; HOLIDAY_MAP = new HashMap&lt;&gt;();
+    public static final int START_YEAR = 2007;
+
+    static {
+        ZonedDateTime now = ZonedDateTime.now(ZoneId.of("Asia/Shanghai"));
+        int currentYear = now.getYear();
+        for (int year = START_YEAR; year &lt;= currentYear; year++) {
+            loadYear(year);
+        }
+    }
+
+    @SneakyThrows
+    public static void loadYear(int year) {
+        String fileName = String.format("holiday/%d.txt", year);
+        URL resource = HolidayUtil.class.getClassLoader().getResource(fileName);
+        if (resource == null) {
+            throw new RuntimeException("未找到节假日文件: " + fileName);
+        }
+        try (InputStream is = new FileInputStream(new File(resource.toURI()))) {
+            ObjectMapper mapper = new ObjectMapper();
+            List&lt;Map&lt;String, Object&gt;&gt; list = mapper.readValue(is, new TypeReference&lt;&gt;() {});
+            for (Map&lt;String, Object&gt; item : list) {
+                HOLIDAY_MAP.put((String) item.get("date"), (Boolean) item.get("holiday"));
+            }
+        }
+    }
+
+    public static Boolean getHolidayStatus(DateTime date) {
+        return HOLIDAY_MAP.get(date.toDateStr());
+    }
+
+    public static boolean isRestDay(DateTime date) {
+        Boolean status = getHolidayStatus(date);
+        if (status != null) return status;
+        return date.dayOfWeekEnum() == DateTime.DayOfWeek.SATURDAY
+            || date.dayOfWeekEnum() == DateTime.DayOfWeek.SUNDAY;
+    }
+
+    public static boolean isWorkDay(DateTime date) {
+        return !isRestDay(date);
+    }
+}</code></pre></figure>
+<figure class="highlight json"><pre><code>[
+  { "date": "2025-01-01", "holiday": true },
+  { "date": "2025-01-26", "holiday": false },
+  { "date": "2025-02-08", "holiday": false },
+  { "date": "2025-05-01", "holiday": true },
+  { "date": "2025-09-28", "holiday": false }
+]</code></pre></figure>
+<li><code>holiday = true</code> → 表示节假日/休息日</li>
+<li><code>holiday = false</code> → 表示调休上班</li>
+<h3 id="检测机制">检测机制</h3>
+<p>为了避免忘记维护数据，可以在单元测试或定时任务中加入 <b>文件存在性检查</b>。</p>
+<p>比如在每年 <b>12 月</b>，检查下一年的文件是否存在，如果不存在就抛出异常提醒。</p>
+<h3 id="总结">总结</h3>
+<p>本文实现了一个简易的 <b>节假日判断工具类</b>，其核心思路是：</p>
+<li>通过维护每年的国务院放假数据（JSON 文件）；</li>
+<li>在工具类中加载并判断日期状态；</li>
+<li>加入提醒机制，保证节假日数据及时更新。</li>
+<p>这个工具可以广泛应用在：</p>
+<li>OA 系统请假审批</li>
+<li>考勤/排班计算</li>
+<li>财务/薪资发放逻辑</li>
+<p>简单易用，但实用性很强。🚀</p>
+    </div>
+    <div class="post-nav">
+      <a class="prev" href="/posts/151116201/"><span class="nav-label">← 上一篇</span><span class="nav-title">机器学习——使用K近邻算法实现一个识别手写数字系统</span></a>
+      <a class="next" href="/posts/146914660/"><span class="nav-label">下一篇 →</span><span class="nav-title">百万级 Excel 数据导出最佳实践</span></a>
+    </div>
+</main>
+<footer class="footer">
+  <p>© 2023–2026 纪东东 · Powered by <a href="https://pages.github.com/" target="_blank" rel="noopener">GitHub Pages</a></p>
+</footer>
+<a id="back-to-top" title="回到顶端" href="javascript:;" aria-label="回到顶端">↑</a>
+<script src="/js/neo.js"></script>
+</body>
+</html>

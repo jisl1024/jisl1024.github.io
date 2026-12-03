@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<title>探索计算机的小数世界：从二进制到无限精度 · 纪东东</title>
+<meta name="description" content="IEEE754 浮点数表示+BigDecimal 原理">
+<meta property="og:type" content="article">
+<meta property="og:title" content="探索计算机的小数世界：从二进制到无限精度">
+<meta property="og:site_name" content="纪东东 · 个人博客">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="/img/og_image.png">
+<link rel="icon" type="image/jpeg" href="/img/avatar.jpg">
+<link rel="stylesheet" href="/css/neo.css">
+<script>var _hmt = _hmt || [];
+(function() {
+    var hm = document.createElement("script");
+    hm.src = "//hm.baidu.com/hm.js?23d4db333099ff1dc8cc9ec5b1ef94cb";
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(hm, s);
+})();</script>
+</head>
+<body class="page-post">
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="aurora" aria-hidden="true"></div>
+<div id="read-progress"></div>
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a class="navbar-brand" href="/">
+      <img src="/img/avatar.jpg" alt="纪东东">
+      <span class="site-name">纪东东</span>
+    </a>
+    <div class="navbar-links">
+      <a href="/">首页</a>
+      <a href="/archives/">归档</a>
+      <a href="/categories/">分类</a>
+      <a href="/tags/">标签</a>
+      <a href="/products.html">产品</a>
+      <a href="/articles.html">文章</a>
+      <a href="/about.html">关于</a>
+      <a class="github" href="https://github.com/jisl1024" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+    </div>
+  </div>
+</nav>
+<main class="article-wrap">
+<div class="article-hero">
+      <span class="cat">编程与开发</span>
+      <h1>探索计算机的小数世界：从二进制到无限精度</h1>
+      <div class="article-meta">
+        <span>📅 2024-04-11</span>
+        <span>✍️ 纪东东</span>
+      </div>
+    </div>
+    <div class="article-body">
+<figure class="highlight java"><pre><code>System.out.println("0.3-0.2="+(0.3-0.2));
+0.3-0.2=0.09999999999999998</code></pre></figure>
+<figure class="highlight text"><pre><code>反码（Ones' Complement）反码表示负数时，将其正数部分的二进制表示按位取反。即将0变为1，将1变为0。例如，正数5的二进制表示为"00000101"，对应的反码为"11111010"。反码的符号位为1表示负数。
+    反码中存在两个零，即正零和负零，因此在进行加减运算时需要特殊处理
+补码（Two's Complement）补码表示负数时，将其正数部分的二进制表示按位取反（得到反码），然后再加1。补码的符号位为1表示负数。例如，正数5的二进制表示为"00000101"，对应的补码为"11111011"。
+    补码解决了反码的正零和负零问题，并且能够通过简单的加法来实现负数的加减运算。
+    补码理解是把最高位1表示为负数，那么1000 0000=-128，11111011=-128+64+32+16+8+2+1=-5
+移码（又叫增码）是对真值补码的符号位取反，一般用作浮点数的阶码，引入的目的是便于浮点数运算时的对阶操作。
+    -3=1000 0011（原码）=1111 1100（反码）=1111 1101（补码）=0111 1101（移码）
+    3=0000 0011（原码）=0000 0011（反码）=0000 0011（补码）=1000 0011（移码）</code></pre></figure>
+<figure class="highlight text"><pre><code>123.45=01000010111101101110011001100110</code></pre></figure>
+<figure class="highlight text"><pre><code>单精度:符号(sign)+ 指数(Exponent) + 尾数（Mantissa）
+        1bit         8bit         23bit =32(位)=4字节
+IEEE浮点标准 V=(-1)^S*M*2^E (e表示在IEEE的表示，E表示实际的指数)</code></pre></figure>
+<figure class="highlight text"><pre><code>将0.75表示为二进制形式：0.75的二进制表示形式是0.11。
+
+根据IEEE 754标准，浮点数表示形式可以写为：(-1)^s * M * 2^E，其中s是符号位（0表示正数，1表示负数），M是尾数，E是指数。
+
+根据0.75的二进制表示形式，M为11。由于0.75是正数，所以符号位s为0。
+
+确定指数E：将0.11转换为科学计数法形式，得到0.11 = 1.1 * 2^(-1)，所以E为-1。
+
+因此，0.75的IEEE 754表示形式为：
+符号位 s = 0（表示正数）
+指数 E = -1（偏移量为127，所以实际指数为127 + (-1) = 126，用127的二进制表示为0111 1110）
+尾数 M = 1.1，M=100 0000 0000 0000 0000 0000，小数点前面都是1隐藏去那么就剩下1，而M的位数是23位
+
+将这些部分组合起来，得到IEEE 754表示为：0 01111101 10000000000000000000000</code></pre></figure>
+<figure class="highlight text"><pre><code>-12.5D=-1100.1B=-1.1001*2^(3)=1100 0001 0100 1000 0000 0000 0000 0000
+S=1;e=3(阶码)=1000 0010;M=100 1000 0000 0000 0000 0000; e=3+127=130=1000 0010(无符号数)</code></pre></figure>
+<figure class="highlight text"><pre><code>浮点数不能准确表示0，只能近似的非常小的数表示0。那么+0就是1.0*2^-127
+e 由 8 位表示，取值范围为 0-255，去除 0 和 255 这两种特殊情况，那么指数 E 的取值范围就是 1-127=-126 到 254-127=127
+32位中所有位都为0时，表示的就是正零；第一位位1，剩下都是0时表示负0
+对于32位中符号位为0，指数e部分全为1，尾数M部分全为0时，表示的就是正无穷大。负无穷那么就是符号位变为1
+
+最大正数:S=0,阶码e=254,指数E=254-127=127,尾数M=11111111111111111111111。v=(-1)^0*(1.11111111111111111111111)2^127≈3.402823e+38
+最小正数:S=0,阶码e=1，指数E=1-127=-126,尾数M=00000000000000000000000. v=(-1)^0*(1.0)*2^-126=1.175494e−38</code></pre></figure>
+<figure class="highlight java"><pre><code>package demo.code.utils;
+
+/**
+ * IEEE浮点数表示实现
+ *
+ * @author jisl on 2023/11/21 15:42
+ **/
+public class IEEEFloatingPointConverter {
+
+    // 将单精度浮点数转换为二进制字符串
+    public String floatToBinary(float num) {
+        // 将浮点数打包成字节数组
+        int binary = Float.floatToRawIntBits(num);
+        // 将整数转换为二进制字符串
+        String binaryStr = Integer.toBinaryString(binary);
+        // 将二进制字符串填充到32位长度
+        return String.format("%32s", binaryStr).replace(' ', '0');
+    }
+
+    // 将双精度浮点数转换为二进制字符串
+    public String doubleToBinary(double num) {
+        // 将双精度浮点数打包成字节数组
+        long binary = Double.doubleToRawLongBits(num);
+        // 将长整数转换为二进制字符串
+        String binaryStr = Long.toBinaryString(binary);
+        // 将二进制字符串填充到64位长度
+        return String.format("%64s", binaryStr).replace(' ', '0');
+    }
+
+    // 将二进制字符串转换为单精度浮点数
+    public double binaryToFloat(String binary) {
+        // 获取符号位
+        int s = Integer.parseInt(binary.substring(0, 1), 2);
+        // 获取指数部分
+        int e = Integer.parseInt(binary.substring(1, 9), 2);
+        // 计算指数
+        int E = e - 127;
+        // 获取尾数部分
+        String M = "1." + binary.substring(9);
+        // 计算浮点数
+        return Math.pow(-1, s) * binaryParseFloat(M, E);
+    }
+
+    // 辅助方法：将二进制小数字符串转换为浮点数
+    private double binaryParseFloat(String M, int E) {
+        // 如果有小数点，分割整数和小数部分
+        String[] parts = M.split("\\.");
+        int intPart = Integer.parseInt(parts[0], 2);
+        // 左移，以包括小数部分
+        intPart &lt;&lt;= parts[1].length();
+        intPart += Integer.parseInt(parts[1], 2);
+        // 计算浮点数
+        double res = intPart / Math.pow(2, parts[1].length());
+        // 根据指数调整浮点数
+        if (E &gt; 0) {
+            return res * Math.pow(2, E);
+        } else {
+            return res / Math.pow(2, Math.abs(E));
+        }
+    }
+
+    public static void main(String[] args) {
+        IEEEFloatingPointConverter binaryConverter = new IEEEFloatingPointConverter();
+        String result = binaryConverter.floatToBinary(0.1F);
+        double x = binaryConverter.binaryToFloat(result);
+        System.out.println("单精度浮点数二进制表示：" + result);
+        System.out.println("转换回浮点数：" + x);
+        System.out.println("0.3-0.2="+(0.3-0.2));
+    }
+}</code></pre></figure>
+<figure class="highlight java"><pre><code>public class BigDecimal extends Number implements Comparable&lt;BigDecimal&gt; {
+    private final BigInteger intVal;   // 整数部分的值
+    private final int scale;            // 小数点位数
+    private transient int precision;
+    private transient String stringCache;
+    static final long INFLATED = Long.MIN_VALUE;
+    private static final BigInteger INFLATED_BIGINT = BigInteger.valueOf(INFLATED);
+    private final transient long intCompact;
+}</code></pre></figure>
+<figure class="highlight java"><pre><code>final BigDecimal bigDecimal = new BigDecimal("0.3");</code></pre></figure>
+<figure class="highlight text"><pre><code>intVal: 是一个BigInteger对象，用于存储BigDecimal对象表示的整数部分的值。当整数部分可以用long类型表示时，intVal可能为空（null），而直接使用long类型的intCompact字段表示整数部分的值。
+scale: 是一个int类型的值，表示BigDecimal对象的小数部分的精度，即小数点右边的位数。
+stringCache: 是一个String类型的缓存，用于缓存BigDecimal对象的字符串表示形式。
+intCompact: 是一个long类型的字段，用于存储BigDecimal对象的整数部分的值，当整数部分可以用long类型表示时，使用该字段来存储。
+
+例如 final BigDecimal bigDecimal = new BigDecimal("0.3");
+变成整数，那么 stringCache="0.3"，intCompact=3，scale=1(移动一位就变成整数了)，intVal=null（因为intCompact可以表示）</code></pre></figure>
+<figure class="highlight java"><pre><code>/**
+ * 执行两个BigDecimal数的加法运算。
+ */
+private static BigDecimal add(final long xs, int scale1, final long ys, int scale2) {
+    // 计算两个数的小数点位数之差
+    long sdiff = (long) scale1 - scale2;
+
+    if (sdiff == 0) {
+        // 如果两个数的小数点位数相同，则直接执行加法运算
+        return add(xs, ys, scale1);
+    } else if (sdiff &lt; 0) {
+        // 如果第一个数的小数点位数较小，则将其扩大到与第二个数相同的位数，然后执行加法运算
+        int raise = checkScale(xs, -sdiff);
+        long scaledX = longMultiplyPowerTen(xs, raise);
+        if (scaledX != INFLATED) {
+            return add(scaledX, ys, scale2);
+        } else {
+            BigInteger bigsum = bigMultiplyPowerTen(xs, raise).add(ys);
+            return ((xs ^ ys) &gt;= 0) ?
+                new BigDecimal(bigsum, INFLATED, scale2, 0)
+                : valueOf(bigsum, scale2, 0);
+        }
+    } else {
+        // 如果第二个数的小数点位数较小，则将其扩大到与第一个数相同的位数，然后执行加法运算
+        int raise = checkScale(ys, sdiff);
+        long scaledY = longMultiplyPowerTen(ys, raise);
+        if (scaledY != INFLATED) {
+            return add(xs, scaledY, scale1);
+        } else {
+            BigInteger bigsum = bigMultiplyPowerTen(ys, raise).add(xs);
+            return ((xs ^ ys) &gt;= 0) ?
+                new BigDecimal(bigsum, INFLATED, scale1, 0)
+                : valueOf(bigsum, scale1, 0);
+        }
+    }
+}</code></pre></figure>
+<figure class="highlight text"><pre><code>final BigDecimal bigDecimal = new BigDecimal("0.3");
+final BigDecimal bigDecimal2 = new BigDecimal("0.12");
+System.out.println(bigDecimal.add(bigDecimal2));
+
+0.3是intCompact=3,scale=1
+0.2变成intCompact=12,scale=2
+两个scale不一样，改变0.3的字段值 intCompact=30，sacle=2
+开始进行加法运算:30+12=42，而scale=2，那么就是0.42</code></pre></figure>
+<h3 id="总结">总结</h3>
+<p>以上介绍了二进制小数表示，然后介绍了IEEE浮点数表示法，最后介绍了BigDecimal如何解决二进制不能精确表示十进制小数问题。</p>
+    </div>
+    <div class="post-nav">
+      <a class="prev" href="/posts/138717718/"><span class="nav-label">← 上一篇</span><span class="nav-title">数据结构之图——探索图论的奥秘</span></a>
+      <a class="next" href="/posts/136623395/"><span class="nav-label">下一篇 →</span><span class="nav-title">数据库之舞：MySQL 数据结构的美妙之旅</span></a>
+    </div>
+</main>
+<footer class="footer">
+  <p>© 2023–2026 纪东东 · Powered by <a href="https://pages.github.com/" target="_blank" rel="noopener">GitHub Pages</a></p>
+</footer>
+<a id="back-to-top" title="回到顶端" href="javascript:;" aria-label="回到顶端">↑</a>
+<script src="/js/neo.js"></script>
+</body>
+</html>
