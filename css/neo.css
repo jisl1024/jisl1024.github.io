@@ -1877,3 +1877,23 @@ span.built_in  { color: #f78c6c; }
   padding: 30px 0 10px;
   margin: 0;
 }
+
+.w-year {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--dim);
+  margin: 38px 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.w-year::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(140, 160, 255, 0.18), transparent);
+}
+.w-year:first-child { margin-top: 0; }
+
