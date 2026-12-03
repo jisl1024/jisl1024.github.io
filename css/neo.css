@@ -830,6 +830,23 @@ figure.highlight .code pre {
   color: #d6e2ff;
 }
 
+/* 简化结构（md 直接生成，无 gutter/code 嵌套）：pre 直接子级 */
+figure.highlight > pre {
+  padding: 54px 20px 16px 14px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.7;
+  color: #d6e2ff;
+}
+
+figure.highlight > pre code {
+  font-family: inherit;
+  font-size: inherit;
+  display: block;
+  min-height: 1.7em;
+}
+
 figure.highlight .code .line { display: block; min-height: 1.7em; }
 
 /* 语法高亮配色 */
