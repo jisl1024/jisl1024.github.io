@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<title>机器学习——决策树算法实现一个挑好西瓜的程序 · 纪东东</title>
+<meta name="description" content="ID3/C4.5 信息增益，用决策树挑好瓜">
+<meta property="og:type" content="article">
+<meta property="og:title" content="机器学习——决策树算法实现一个挑好西瓜的程序">
+<meta property="og:site_name" content="纪东东 · 个人博客">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="/img/og_image.png">
+<link rel="icon" type="image/jpeg" href="/img/avatar.jpg">
+<link rel="stylesheet" href="/css/neo.css">
+<script>var _hmt = _hmt || [];
+(function() {
+    var hm = document.createElement("script");
+    hm.src = "//hm.baidu.com/hm.js?23d4db333099ff1dc8cc9ec5b1ef94cb";
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(hm, s);
+})();</script>
+</head>
+<body class="page-post">
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="aurora" aria-hidden="true"></div>
+<div id="read-progress"></div>
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a class="navbar-brand" href="/">
+      <img src="/img/avatar.jpg" alt="纪东东">
+      <span class="site-name">纪东东</span>
+    </a>
+    <div class="navbar-links">
+      <a href="/">首页</a>
+      <a href="/articles.html">文章</a>
+      <a href="/products.html">产品</a>
+      <a href="/about.html">关于</a>
+      <a class="github" href="https://github.com/jisl1024" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+    </div>
+  </div>
+</nav>
+<main class="article-wrap">
+<div class="article-hero">
+      <span class="cat">AI 与技术</span>
+      <h1>机器学习——决策树算法实现一个挑好西瓜的程序</h1>
+      <div class="article-meta">
+        <span>📅 2025-09-04</span>
+        <span>✍️ 纪东东</span>
+      </div>
+    </div>
+    <div class="article-body">
+<h1>前言</h1>
+<p>《机器学习》又叫西瓜书，一本很出名的机器学习书，书里面教我们怎么挑西瓜。挑西瓜这个场景很适合决策树，那么我们就用决策树实现一个，后面有决策树的图，大家以后买西瓜可以参考下这个决策树看下准不准哈哈。</p>
+<h1>决策树</h1>
+<h2>1. 什么是决策树</h2>
+<p>决策树是一种常用的 <strong>监督学习方法</strong>，既可以用于分类（Classification），也可以用于回归（Regression）。 它的结构类似一棵树：</p>
+<ul><li><strong>根节点</strong>：表示最初的特征选择</li><li><strong>内部节点</strong>：表示对某一特征的判断</li><li><strong>分支</strong>：表示判断结果的不同取值</li><li><strong>叶子节点</strong>：表示最终的分类结果或预测值</li></ul>
+<p>通俗来说，决策树就是一连串的 <strong>“如果…那么…”</strong> 的规则组合，把复杂的问题拆解成若干个简单的判断。</p>
+<hr>
+<h2>2. 决策树的特点</h2>
+<p>✅ 优点：</p>
+<ul><li>直观、容易理解（像流程图一样）。</li><li>不需要特征归一化或标准化。</li><li>能处理数值型和类别型数据。</li><li>可解释性强（能清楚地看到决策依据）。</li></ul>
+<p>⚠️ 缺点：</p>
+<ul><li>容易过拟合（树太深时泛化能力差）。</li><li>对噪声和异常值敏感。</li><li>决策边界是矩形的，不够平滑。</li></ul>
+<hr>
+<h2>3. 决策树的构建方法</h2>
+<p>核心思想：选择最能“区分”数据的特征来做划分。</p>
+<p>常见的划分指标：</p>
+<ol><li><strong>信息增益（ID3 算法）</strong></li></ol>
+<ul><li>基于信息论中的“熵”。</li><li>选择信息增益最大的特征来划分。</li></ul>
+<ol><li><strong>信息增益率（C4.5 算法）</strong></li></ol>
+<ul><li>改进 ID3，避免偏向于取值过多的特征。</li></ul>
+<ol><li><strong>基尼指数（CART 算法）</strong></li></ol>
+<ul><li>选择基尼指数最小的特征来划分。</li><li>CART 既能做分类树，也能做回归树。</li></ul>
+<hr>
+<h1>ID3 算法</h1>
+<p>在这里我们使用ID3算法</p>
+<p><strong>ID3（Iterative Dichotomiser 3）</strong> 是最早的 决策树生成算法之一，由 Ross Quinlan 在 1986 年提出。 <strong>它的核心思想是：选择信息增益最大的特征作为划分属性，从而不断地把数据集划分，生成一棵树</strong>。</p>
+<p>这里面提到信息增益，在说到信息增益那我们需要先讨论一下信息论的熵</p>
+<h2>熵</h2>
+<p>熵 shāng （Entropy）中学化学课上我们都学过，是表示事物的混乱程度。通俗理解：熵越大，系统越无序，可能的微观排列方式越多。</p>
+<p>当然这里我们讨论的熵不是化学的熵，而是信息论中的熵。前面要说下化学中的熵是因为如果一个事物名称是一样的，那么它们很多性质，属性，作用基本也是一样的。也就是很多知识我们可以从名称就知道个大概，也更加方便我们理解和学习。</p>
+<p>熵最初是由 香农（Claude Shannon） 在信息论里提出的，用来衡量 信息的不确定性 或 平均信息量。如果一个事件越不确定，它携带的信息量就越大。熵越大，信息内容的不确定性越高。</p>
+<p>化学中的熵是系统越混乱熵越大，信息论中熵是信息不确定性越大那么熵就是越大。</p>
+<p>比如明天太阳从东北升起，概率是1必然发生那么熵就是0；你买一张双色球中1等奖，概率是1/17721088非常低，那么不确定性非常大，那么熵非常大。</p>
+<blockquote>一等奖（6+1）中奖概率为：红球33选6乘以蓝球16选1=1/C（33）6*16=1/17721088</blockquote>
+<p>以上我们说得都是单个事件，实际信息熵我们说得是系统里的平均事件概率的熵。</p>
+<ul><li><strong>定义（离散随机变量）</strong>： 对于随机变量 $X$ ，其可能取值为 $x_1, x_2, \dots, x_n$，概率分别为 $p_1, p_2, \dots, p_n$：</li></ul>
+<figure class="highlight text"><pre><code>H(X) = - \sum_{i=1}^{n} p_i \log_2 p_i</code></pre></figure>
+<ul><li>$H(X)$ 称为随机变量 $X$ 的<strong>香农熵</strong>，单位通常为<strong>比特（bit）</strong></li></ul>
+<p>我们假设世界杯32只队伍，每只队伍夺冠的概率都是1/32，那么世界杯夺冠的概率 信息熵多大。</p>
+<figure class="highlight java"><pre><code>    # 信息熵
+    # H=-(p1*logp1+p2*logp2+...+p32*logp32)
+    @staticmethod
+    def informationEntropy() -&gt; float:
+        h = 0
+        for i in range(32):
+            p = 1 / 32
+            h += p * math.log2(p)
+        return -h</code></pre></figure>
+<p>平均信息量（熵）我们不只关心单个事件，而是关心整个系统的“平均不确定性”。 熵的范围：最小值0；最大值 log2n,当所有事件等概率，不确定性最大。</p>
+<h2>信息增益（Information Gain）</h2>
+<p>信息增益是决策树中<strong>选择划分特征的指标</strong>，衡量<strong>使用某个特征划分后，熵减少了多少</strong>。 信息增益 = 原始数据集的熵 - 使用特征 A 划分后的条件熵。</p>
+<h3>1. 定义</h3>
+<p>对数据集 $D$ 和特征 $A$：</p>
+<figure class="highlight text"><pre><code>IG(D, A) = H(D) - \sum_{v \in Values(A)} \frac{|D_v|}{|D|} H(D_v)</code></pre></figure>
+<ul><li>$H(D)$：划分前的熵</li><li>$D_v$：特征 $A$ 取值 $v$ 的子集</li><li>$|D_v|/|D|$：该子集在总数据集中的比例</li><li>$\sum \frac{|D_v|}{|D|} H(D_v)$：划分后的加权平均熵</li></ul>
+<blockquote>特征信息增益越大 → 使用该特征划分后数据集越纯 → 特征越重要</blockquote>
+<p>这里我们举个例子，比如明天你决定要不要去外面踢球，明天有没下雨，明天有没刮风。明天下雨你一定不去踢球了，明天刮风可能回去踢球。那么明天要不要去踢球，最重要的特征就是下雨，也就是他信息增益更大。</p>
+<h1>代码实现</h1>
+<h2>准备数据集</h2>
+<p>通过西瓜的'色泽', '根蒂', '敲声', '纹理', '脐部', '触感'这几个特征来判断是否为好瓜</p>
+<figure class="highlight java"><pre><code># ====== 数据集 ======
+def createWatermelonDataSet():
+    """
+    创建西瓜数据集和标签
+    Returns:
+        dataSet: 数据集，每个样本是列表形式，最后一个元素是类别
+        labels: 特征标签列表
+    """
+    dataSet = [
+        ['青绿', '蜷缩', '浊响', '清晰', '凹陷', '硬滑', '好瓜'],
+        ['乌黑', '蜷缩', '沉闷', '清晰', '凹陷', '硬滑', '好瓜'],
+        ['乌黑', '蜷缩', '浊响', '清晰', '凹陷', '硬滑', '好瓜'],
+        ['青绿', '蜷缩', '沉闷', '清晰', '凹陷', '硬滑', '好瓜'],
+        ['浅白', '蜷缩', '浊响', '清晰', '凹陷', '硬滑', '好瓜'],
+        ['青绿', '稍蜷', '浊响', '清晰', '稍凹', '软粘', '好瓜'],
+        ['乌黑', '稍蜷', '浊响', '稍糊', '稍凹', '软粘', '好瓜'],
+        ['乌黑', '稍蜷', '浊响', '清晰', '稍凹', '硬滑', '好瓜'],
+        ['乌黑', '稍蜷', '沉闷', '稍糊', '稍凹', '硬滑', '坏瓜'],
+        ['青绿', '硬挺', '清脆', '清晰', '平坦', '软粘', '坏瓜'],
+        ['浅白', '硬挺', '清脆', '模糊', '平坦', '硬滑', '坏瓜'],
+        ['浅白', '蜷缩', '浊响', '模糊', '平坦', '软粘', '坏瓜'],
+        ['青绿', '稍蜷', '浊响', '稍糊', '凹陷', '硬滑', '坏瓜'],
+        ['浅白', '稍蜷', '沉闷', '稍糊', '凹陷', '硬滑', '坏瓜'],
+        ['乌黑', '稍蜷', '浊响', '清晰', '稍凹', '软粘', '坏瓜'],
+        ['浅白', '蜷缩', '浊响', '模糊', '平坦', '硬滑', '坏瓜'],
+    ]
+
+    labels = ['色泽', '根蒂', '敲声', '纹理', '脐部', '触感', '好瓜']
+
+    return dataSet, labels</code></pre></figure>
+<h2>计算信息熵</h2>
+<figure class="highlight java"><pre><code># ====== 决策树核心算法 ======
+def calcShannonEnt(dataSet):
+    """
+    计算数据集的香农熵（衡量数据集的不确定性）
+    Args:
+        dataSet: 数据集
+    Returns:
+        shannonEnt: 香农熵
+    """
+    numEntries = len(dataSet)  # 样本总数
+    labelCounts = {}
+    # 统计每个类别出现的次数
+    for featVec in dataSet:
+        currentLabel = featVec[-1]  # 类别标签在最后一列
+        labelCounts[currentLabel] = labelCounts.get(currentLabel, 0) + 1
+    shannonEnt = 0.0
+    # 计算熵
+    for key in labelCounts:
+        prob = float(labelCounts[key]) / numEntries  # 该类别概率
+        shannonEnt -= prob * log(prob, 2)  # 香农公式
+    return shannonEnt</code></pre></figure>
+<h2>构建树</h2>
+<h3>决策树的构建流程</h3>
+<ol><li><strong>选择最优特征</strong> 首先，需要计算各个特征对分类结果（好瓜 / 坏瓜）的影响程度。衡量标准是 <strong>信息增益</strong>，信息增益越大，说明该特征对分类的贡献越大。</li></ol>
+<ol><li><strong>生成根节点</strong> 将信息增益最大的特征作为当前数据集的划分依据，生成决策树的根节点。随后，从样本集中移除该特征，保留剩余的特征继续分析。</li></ol>
+<ol><li><strong>递归划分</strong> 针对每个子集，重复步骤 1 和步骤 2，不断选择最优特征进行划分。生成的中间节点就是不同的特征，节点间的连线则对应特征的取值路径。</li></ol>
+<ol><li><strong>生成叶子节点</strong> 当数据集被完全划分或没有特征可供选择时，递归结束。此时生成的叶子节点即为分类结果 —— 判断该样本是“好瓜”还是“坏瓜”。</li></ol>
+<figure class="highlight java"><pre><code>def splitDataSet(dataSet, axis, value):
+    """
+    按照特征划分数据集（去掉划分特征列）
+    Args:
+        dataSet: 数据集
+        axis: 特征索引
+        value: 特征的取值
+    Returns:
+        retDataSet: 划分后的子集
+    """
+    retDataSet = []
+    for featVec in dataSet:
+        if featVec[axis] == value:  # 只保留该特征值的样本
+            reducedFeatVec = featVec[:axis] + featVec[axis+1:]  # 去掉划分特征
+            retDataSet.append(reducedFeatVec)
+    return retDataSet
+
+def chooseBestFeatureToSplit(dataSet):
+    """
+    选择最优特征（信息增益最大）
+    Args:
+        dataSet: 数据集
+    Returns:
+        bestFeature: 最优特征索引
+    """
+    numFeatures = len(dataSet[0]) - 1  # 特征数（最后一列是类别）
+    baseEntropy = calcShannonEnt(dataSet)  # 原始熵
+    bestInfoGain = 0.0
+    bestFeature = -1
+    for i in range(numFeatures):
+        featList = [example[i] for example in dataSet]  # 第i个特征的所有取值
+        uniqueVals = set(featList)  # 去重
+        newEntropy = 0.0
+        for value in uniqueVals:  # 计算条件熵
+            subDataSet = splitDataSet(dataSet, i, value)
+            prob = len(subDataSet) / float(len(dataSet))
+            newEntropy += prob * calcShannonEnt(subDataSet)
+        infoGain = baseEntropy - newEntropy  # 信息增益
+        if infoGain &gt; bestInfoGain:
+            bestInfoGain = infoGain
+            bestFeature = i
+    return bestFeature
+
+def majorityCnt(classList):
+    """
+    多数表决法，返回出现次数最多的类别
+    Args:
+        classList: 类别列表
+    Returns:
+        出现次数最多的类别
+    """
+    classCount = {}
+    for vote in classList:
+        classCount[vote] = classCount.get(vote, 0) + 1
+    # 按次数降序排序，返回次数最多的类别
+    sortedClassCount = sorted(classCount.items(), key=operator.itemgetter(1), reverse=True)
+    return sortedClassCount[0][0]
+
+def createTree(dataSet, labels):
+    """
+    递归构建决策树
+    Args:
+        dataSet: 数据集
+        labels: 特征名称列表
+    Returns:
+        myTree: 决策树（字典形式）
+    """
+    classList = [example[-1] for example in dataSet]  # 当前数据集所有类别
+    # 如果类别完全相同，则返回该类别
+    if classList.count(classList[0]) == len(classList):
+        return classList[0]
+    # 如果没有特征可用，返回出现次数最多的类别
+    if len(dataSet[0]) == 1:
+        return majorityCnt(classList)
+    bestFeat = chooseBestFeatureToSplit(dataSet)  # 最优特征索引
+    bestFeatLabel = labels[bestFeat]  # 特征名称
+    myTree = {bestFeatLabel: {}}  # 初始化树
+    del(labels[bestFeat])  # 删除已使用特征
+    featValues = [example[bestFeat] for example in dataSet]
+    uniqueVals = set(featValues)
+    for value in uniqueVals:
+        subLabels = labels[:]  # 复制标签，防止递归修改
+        # 递归创建子树
+        myTree[bestFeatLabel][value] = createTree(splitDataSet(dataSet, bestFeat, value), subLabels)
+    return myTree</code></pre></figure>
+<h2>决策树</h2>
+<figure class="highlight java"><pre><code>西瓜决策树： {'纹理': {'模糊': '坏瓜', '稍糊': {'触感': {'硬滑': '坏瓜', '软粘': '好瓜'}}, '清晰': {'根蒂': {'蜷缩': '好瓜', '稍蜷': {'色泽': {'乌黑': {'触感': {'硬滑': '好瓜', '软粘': '坏瓜'}}, '青绿': '好瓜'}}, '硬挺': '坏瓜'}}}}</code></pre></figure>
+<p>上面就是我们生成的决策树结构，这个适合机器看，我们人类看就很不直观。这里可以用python的matplotlib画一张树图</p>
+<img src="https://i-blog.csdnimg.cn/direct/177ff57ab987498ca96e8e23aac22b83.png" alt="在这里插入图片描述" loading="lazy">
+<p>从这上面我们可以看出，如果我们买西瓜那么就需要先看纹理这样比较容易挑到我们的梦中情瓜。</p>
+<h2>测试</h2>
+<p>现在我们在街上看到一个瓜张这样，那么我们就用我们的决策树跑一下看下准不准。 test = ['青绿', '蜷缩', '浊响', '清晰', '凹陷', '硬滑']</p>
+<p>我们测试就是将数据集，进入我们的决策树跑一下，就是从树根节点一直往下走，走到叶子节点。叶子节点就是我们的判断结果。</p>
+<figure class="highlight java"><pre><code>def classify(inputTree, featLabels, testVec):
+    """
+    使用决策树对输入样本进行分类
+    Args:
+        inputTree: 决策树
+        featLabels: 特征标签列表
+        testVec: 测试样本
+    Returns:
+        分类结果
+    """
+    firstStr = list(inputTree.keys())[0]  # 根节点特征名称
+    secondDict = inputTree[firstStr]      # 根节点的子树字典
+    featIndex = featLabels.index(firstStr)  # 找到特征索引
+    key = testVec[featIndex]  # 测试样本该特征的取值
+    valueOfFeat = secondDict[key]
+    if isinstance(valueOfFeat, dict):  # 如果子节点还是字典，递归
+        return classify(valueOfFeat, featLabels, testVec)
+    else:  # 到叶节点，返回类别
+        return valueOfFeat</code></pre></figure>
+<h2>完整代码</h2>
+<figure class="highlight java"><pre><code># -*- coding: utf-8 -*-
+from math import log
+import operator
+import matplotlib.pyplot as plt
+from matplotlib.font_manager import FontProperties
+
+# ====== 中文字体设置 ======
+# Windows系统使用宋体，Linux或macOS请修改路径
+font = FontProperties(fname=r"C:\Windows\Fonts\simsun.ttc", size=12)
+
+# ====== 数据集 ======
+def createWatermelonDataSet():
+    """
+    创建西瓜数据集和标签
+    Returns:
+        dataSet: 数据集，每个样本是列表形式，最后一个元素是类别
+        labels: 特征标签列表
+    """
+    dataSet = [
+        ['青绿', '蜷缩', '浊响', '清晰', '凹陷', '硬滑', '好瓜'],
+        ['乌黑', '蜷缩', '沉闷', '清晰', '凹陷', '硬滑', '好瓜'],
+        ['乌黑', '蜷缩', '浊响', '清晰', '凹陷', '硬滑', '好瓜'],
+        ['青绿', '蜷缩', '沉闷', '清晰', '凹陷', '硬滑', '好瓜'],
+        ['浅白', '蜷缩', '浊响', '清晰', '凹陷', '硬滑', '好瓜'],
+        ['青绿', '稍蜷', '浊响', '清晰', '稍凹', '软粘', '好瓜'],
+        ['乌黑', '稍蜷', '浊响', '稍糊', '稍凹', '软粘', '好瓜'],
+        ['乌黑', '稍蜷', '浊响', '清晰', '稍凹', '硬滑', '好瓜'],
+        ['乌黑', '稍蜷', '沉闷', '稍糊', '稍凹', '硬滑', '坏瓜'],
+        ['青绿', '硬挺', '清脆', '清晰', '平坦', '软粘', '坏瓜'],
+        ['浅白', '硬挺', '清脆', '模糊', '平坦', '硬滑', '坏瓜'],
+        ['浅白', '蜷缩', '浊响', '模糊', '平坦', '软粘', '坏瓜'],
+        ['青绿', '稍蜷', '浊响', '稍糊', '凹陷', '硬滑', '坏瓜'],
+        ['浅白', '稍蜷', '沉闷', '稍糊', '凹陷', '硬滑', '坏瓜'],
+        ['乌黑', '稍蜷', '浊响', '清晰', '稍凹', '软粘', '坏瓜'],
+        ['浅白', '蜷缩', '浊响', '模糊', '平坦', '硬滑', '坏瓜'],
+    ]
+
+    labels = ['色泽', '根蒂', '敲声', '纹理', '脐部', '触感', '好瓜']
+
+    return dataSet, labels
+
+# ====== 决策树核心算法 ======
+def calcShannonEnt(dataSet):
+    """
+    计算数据集的香农熵（衡量数据集的不确定性）
+    Args:
+        dataSet: 数据集
+    Returns:
+        shannonEnt: 香农熵
+    """
+    numEntries = len(dataSet)  # 样本总数
+    labelCounts = {}
+    # 统计每个类别出现的次数
+    for featVec in dataSet:
+        currentLabel = featVec[-1]  # 类别标签在最后一列
+        labelCounts[currentLabel] = labelCounts.get(currentLabel, 0) + 1
+    shannonEnt = 0.0
+    # 计算熵
+    for key in labelCounts:
+        prob = float(labelCounts[key]) / numEntries  # 该类别概率
+        shannonEnt -= prob * log(prob, 2)  # 香农公式
+    return shannonEnt
+
+def splitDataSet(dataSet, axis, value):
+    """
+    按照特征划分数据集（去掉划分特征列）
+    Args:
+        dataSet: 数据集
+        axis: 特征索引
+        value: 特征的取值
+    Returns:
+        retDataSet: 划分后的子集
+    """
+    retDataSet = []
+    for featVec in dataSet:
+        if featVec[axis] == value:  # 只保留该特征值的样本
+            reducedFeatVec = featVec[:axis] + featVec[axis+1:]  # 去掉划分特征
+            retDataSet.append(reducedFeatVec)
+    return retDataSet
+
+def chooseBestFeatureToSplit(dataSet):
+    """
+    选择最优特征（信息增益最大）
+    Args:
+        dataSet: 数据集
+    Returns:
+        bestFeature: 最优特征索引
+    """
+    numFeatures = len(dataSet[0]) - 1  # 特征数（最后一列是类别）
+    baseEntropy = calcShannonEnt(dataSet)  # 原始熵
+    bestInfoGain = 0.0
+    bestFeature = -1
+    for i in range(numFeatures):
+        featList = [example[i] for example in dataSet]  # 第i个特征的所有取值
+        uniqueVals = set(featList)  # 去重
+        newEntropy = 0.0
+        for value in uniqueVals:  # 计算条件熵
+            subDataSet = splitDataSet(dataSet, i, value)
+            prob = len(subDataSet) / float(len(dataSet))
+            newEntropy += prob * calcShannonEnt(subDataSet)
+        infoGain = baseEntropy - newEntropy  # 信息增益
+        if infoGain &gt; bestInfoGain:
+            bestInfoGain = infoGain
+            bestFeature = i
+    return bestFeature
+
+def majorityCnt(classList):
+    """
+    多数表决法，返回出现次数最多的类别
+    Args:
+        classList: 类别列表
+    Returns:
+        出现次数最多的类别
+    """
+    classCount = {}
+    for vote in classList:
+        classCount[vote] = classCount.get(vote, 0) + 1
+    # 按次数降序排序，返回次数最多的类别
+    sortedClassCount = sorted(classCount.items(), key=operator.itemgetter(1), reverse=True)
+    return sortedClassCount[0][0]
+
+def createTree(dataSet, labels):
+    """
+    递归构建决策树
+    Args:
+        dataSet: 数据集
+        labels: 特征名称列表
+    Returns:
+        myTree: 决策树（字典形式）
+    """
+    classList = [example[-1] for example in dataSet]  # 当前数据集所有类别
+    # 如果类别完全相同，则返回该类别
+    if classList.count(classList[0]) == len(classList):
+        return classList[0]
+    # 如果没有特征可用，返回出现次数最多的类别
+    if len(dataSet[0]) == 1:
+        return majorityCnt(classList)
+    bestFeat = chooseBestFeatureToSplit(dataSet)  # 最优特征索引
+    bestFeatLabel = labels[bestFeat]  # 特征名称
+    myTree = {bestFeatLabel: {}}  # 初始化树
+    del(labels[bestFeat])  # 删除已使用特征
+    featValues = [example[bestFeat] for example in dataSet]
+    uniqueVals = set(featValues)
+    for value in uniqueVals:
+        subLabels = labels[:]  # 复制标签，防止递归修改
+        # 递归创建子树
+        myTree[bestFeatLabel][value] = createTree(splitDataSet(dataSet, bestFeat, value), subLabels)
+    return myTree
+
+def classify(inputTree, featLabels, testVec):
+    """
+    使用决策树对输入样本进行分类
+    Args:
+        inputTree: 决策树
+        featLabels: 特征标签列表
+        testVec: 测试样本
+    Returns:
+        分类结果
+    """
+    firstStr = list(inputTree.keys())[0]  # 根节点特征名称
+    secondDict = inputTree[firstStr]      # 根节点的子树字典
+    featIndex = featLabels.index(firstStr)  # 找到特征索引
+    key = testVec[featIndex]  # 测试样本该特征的取值
+    valueOfFeat = secondDict[key]
+    if isinstance(valueOfFeat, dict):  # 如果子节点还是字典，递归
+        return classify(valueOfFeat, featLabels, testVec)
+    else:  # 到叶节点，返回类别
+        return valueOfFeat
+
+# ====== 绘图函数 ======
+decisionNode = dict(boxstyle="sawtooth", fc="0.8")  # 决策节点样式（锯齿边框）
+leafNode = dict(boxstyle="round4", fc="0.8")        # 叶节点样式（圆角矩形）
+arrow_args = dict(arrowstyle="&lt;-")                  # 箭头样式（带箭头）
+
+def getNumLeafs(myTree):
+    """递归计算叶节点数"""
+    numLeafs = 0
+    firstStr = list(myTree.keys())[0]
+    secondDict = myTree[firstStr]
+    for key in secondDict:
+        if isinstance(secondDict[key], dict):
+            numLeafs += getNumLeafs(secondDict[key])
+        else:
+            numLeafs += 1
+    return numLeafs
+
+def getTreeDepth(myTree):
+    """递归计算树的最大深度"""
+    maxDepth = 0
+    firstStr = list(myTree.keys())[0]
+    secondDict = myTree[firstStr]
+    for key in secondDict:
+        if isinstance(secondDict[key], dict):
+            thisDepth = 1 + getTreeDepth(secondDict[key])
+        else:
+            thisDepth = 1
+        if thisDepth &gt; maxDepth:
+            maxDepth = thisDepth
+    return maxDepth
+
+def plotNode(nodeTxt, centerPt, parentPt, nodeType):
+    """绘制节点"""
+    createPlot.ax1.annotate(nodeTxt, xy=parentPt, xycoords='axes fraction',
+                            xytext=centerPt, textcoords='axes fraction',
+                            va="center", ha="center", bbox=nodeType, arrowprops=arrow_args,
+                            fontproperties=font)
+
+def plotMidText(cntrPt, parentPt, txtString):
+    """在父子节点之间填充文本"""
+    xMid = (parentPt[0] - cntrPt[0]) / 2.0 + cntrPt[0]
+    yMid = (parentPt[1] - cntrPt[1]) / 2.0 + cntrPt[1]
+    createPlot.ax1.text(xMid, yMid, txtString, va="center", ha="center", rotation=30,
+                        fontproperties=font)
+
+def plotTree(myTree, parentPt, nodeTxt):
+    """递归绘制整个树"""
+    numLeafs = getNumLeafs(myTree)
+    firstStr = list(myTree.keys())[0]
+    cntrPt = (plotTree.xOff + (1.0 + float(numLeafs)) / 2.0 / plotTree.totalW, plotTree.yOff)
+    plotMidText(cntrPt, parentPt, nodeTxt)
+    plotNode(firstStr, cntrPt, parentPt, decisionNode)
+    secondDict = myTree[firstStr]
+    plotTree.yOff = plotTree.yOff - 1.0 / plotTree.totalD
+    for key in secondDict:
+        if isinstance(secondDict[key], dict):
+            plotTree(secondDict[key], cntrPt, str(key))
+        else:
+            plotTree.xOff = plotTree.xOff + 1.0 / plotTree.totalW
+            plotNode(secondDict[key], (plotTree.xOff, plotTree.yOff), cntrPt, leafNode)
+            plotMidText((plotTree.xOff, plotTree.yOff), cntrPt, str(key))
+    plotTree.yOff = plotTree.yOff + 1.0 / plotTree.totalD
+
+def createPlot(inTree):
+    """创建决策树可视化入口函数"""
+    fig = plt.figure(1, facecolor='white')
+    fig.clf()
+    axprops = dict(xticks=[], yticks=[])
+    createPlot.ax1 = plt.subplot(111, frameon=False, **axprops)
+    plotTree.totalW = float(getNumLeafs(inTree))
+    plotTree.totalD = float(getTreeDepth(inTree))
+    plotTree.xOff = -0.5 / plotTree.totalW
+    plotTree.yOff = 1.0
+    plotTree(inTree, (0.5, 1.0), '')
+    plt.show()
+
+# ====== 测试 ======
+if __name__ == '__main__':
+    data, labels = createWatermelonDataSet()
+    tree = createTree(data, labels[:])
+    print("西瓜决策树：", tree)
+
+    # 绘制决策树
+    createPlot(tree)
+
+    # 测试分类
+    test = ['青绿', '蜷缩', '浊响', '清晰', '凹陷', '硬滑']
+    result = classify(tree, ['色泽', '根蒂', '敲声', '纹理', '脐部', '触感'], test)
+    print("测试样本 {} 分类结果: {}".format(test, result))
+</code></pre></figure>
+<h1>总结</h1>
+<p>上面就是用决策树算法实现的一个挑西瓜程序，这个决策树特别像我们人类大脑的思考过程，就是如果满足那么就这样，不满足就那样，非常直观。决策树缺点也很明显，就是对噪音影响较大，如果数据噪音很多，那么决策树不准。决策树只能处理离散值，而对于连续值没法处理。</p>
+    </div>
+    <div class="post-nav">
+      <a class="prev" href="/posts/20250903-knn-handwriting/"><span class="nav-label">← 上一篇</span><span class="nav-title">机器学习——使用K近邻算法实现一个识别手写数字系统</span></a>
+    </div>
+</main>
+<footer class="footer">
+  <p>© 2023–2026 纪东东 · Powered by <a href="https://pages.github.com/" target="_blank" rel="noopener">GitHub Pages</a></p>
+</footer>
+<a id="back-to-top" title="回到顶端" href="javascript:;" aria-label="回到顶端">↑</a>
+<script src="/js/neo.js"></script>
+</body>
+</html>

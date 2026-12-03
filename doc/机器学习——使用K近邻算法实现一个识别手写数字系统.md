@@ -1,59 +1,52 @@
-<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#05070f">
-<title>机器学习——使用K近邻算法实现一个识别手写数字系统 · 纪东东</title>
-<meta name="description" content="KNN + 手写数字识别完整实现">
-<meta property="og:type" content="article">
-<meta property="og:title" content="机器学习——使用K近邻算法实现一个识别手写数字系统">
-<meta property="og:site_name" content="纪东东 · 个人博客">
-<meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="/img/og_image.png">
-<link rel="icon" type="image/jpeg" href="/img/avatar.jpg">
-<link rel="stylesheet" href="/css/neo.css">
-<script>var _hmt = _hmt || [];
-(function() {
-    var hm = document.createElement("script");
-    hm.src = "//hm.baidu.com/hm.js?23d4db333099ff1dc8cc9ec5b1ef94cb";
-    var s = document.getElementsByTagName("script")[0];
-    s.parentNode.insertBefore(hm, s);
-})();</script>
-</head>
-<body class="page-post">
-<canvas id="stars" aria-hidden="true"></canvas>
-<div class="aurora" aria-hidden="true"></div>
-<div id="read-progress"></div>
-<nav class="navbar">
-  <div class="navbar-inner">
-    <a class="navbar-brand" href="/">
-      <img src="/img/avatar.jpg" alt="纪东东">
-      <span class="site-name">纪东东</span>
-    </a>
-    <div class="navbar-links">
-      <a href="/">首页</a>
-      <a href="/articles.html">文章</a>
-      <a href="/products.html">产品</a>
-      <a href="/about.html">关于</a>
-      <a class="github" href="https://github.com/jisl1024" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
-    </div>
-  </div>
-</nav>
-<main class="article-wrap">
-<div class="article-hero">
-      <span class="cat">AI 与技术</span>
-      <h1>机器学习——使用K近邻算法实现一个识别手写数字系统</h1>
-      <div class="article-meta">
-        <span>📅 2025-09-03</span>
-        <span>✍️ 纪东东</span>
-      </div>
-    </div>
-    <div class="article-body">
-<figure class="highlight java"><pre><code>k不能过高也不能过低，过高会导致过拟合，过低会导致欠拟合。一般是3-10个
+# 前言
+之前看了不少关于机器学习的书，不过都是偏理论，没有教你如何用代码去使用算法实现一个功能。最近看了一本《机器学习实战 (原书第2版)》，理论与实践相结合，非常适合对机器学习感兴趣的小白。就是看理论方面的书，就是有种光看不练假把式的感觉。而看了理论，自己去动手敲敲代码，那就有一种恍然大悟茅塞顿开的感觉。原来如此！基于以上，这里运用K近邻算法实现一个识别手写数字系统
 
-11</code></pre></figure>
-<figure class="highlight java"><pre><code>00000000000111111000000000000000
+> 《机器学习实战 (原书第2版)》原作名: Hands-on Machine Learning with Scikit-Learn, Keras, and TensorFlow: Concepts, Tools, and Techniques to Build Intelligent Systems
+
+# k近邻算法
+
+## 1. 基本思想
+k近邻算法（k-Nearest Neighbors, KNN） 是一种 **监督学习算法**，主要用于 **分类** 和 **回归**。
+它的思想很直观：
+
+* 给定一个需要分类的样本点
+* 在训练集中找到与它 **距离最近的 k 个样本**
+* 通过这 k 个邻居的类别来决定该样本的类别（投票表决）
+
+
+## 2. 算法步骤
+
+1. **准备数据**：把训练数据的特征和标签存好。
+2. **计算距离**：对新样本，计算它和训练集中所有样本的距离（常用欧式距离）。
+
+   $$
+   d(x, y) = \sqrt{\sum_{i=1}^{n}(x_i - y_i)^2}
+   $$
+3. **选取最近的 k 个样本**。
+4. **投票表决**（分类）：多数类别获胜。
+   **平均计算**（回归）：取 k 个邻居的平均值。
+5. **返回结果**。
+
+```java
+k不能过高也不能过低，过高会导致过拟合，过低会导致欠拟合。一般是3-10个
+```
+
+# 手写系统实现
+## 问题分析
+我们要识别一个手写数字也就是【0，1，2，3，4，5，6，7，8，9】，也就是我们经常用到的图像识别功能，只是我们这里简单做只能识别数字。
+
+想一下我们人类怎么识别数字，就是小时候老师和我们说0就是像一个圈圈，1就是一个竖线，2就是像鸭子，3就是两只耳朵，4像旗子插在地上。我们也就是通过形状识别，还有我们写在纸上的字和纸张不能是一个颜色不然我们就看不清是什么数字了。
+
+以上就是我们人类语言的特征，而机器学习语言描述数字的特征和我们人类不一样用的向量。我们要教会机器学会识别数字和人类有点像，告诉他黑色是纸，白色是字。然后就是 把大量的数字9给它看，让它看一下数字9长什么样。写成这样是9，写成那样也是9，也就是告诉大量的数字9图片长什么样。然后让机器记下看过的图片9数字的特征，再然后我就把新的图片给它，让它帮我识别是数字几，那么它就根据之前记录的特征向量，对比这张新的图片，找出特征向量最接近的，那么就知道是数字几了。
+
+总结一句话就是存储大量数字的特征向量，然后遇到新的就是找到库里存的特征向量最接近那么就是这个数字了。
+
+## 特征向量
+![在这里插入图片描述](https://i-blog.csdnimg.cn/direct/696be77d22384a5fab15f23baf27e183.png)
+我们看到这个数字图片是黑底白字，也就是我们可以通过颜色进行识别。也就是把数字9哪些地方是白色，也就是知道数字9的轮廓。那么我们要知道位置怎么表示，这里用矩阵表示。如果直接用图片说用矩阵表示，可能有点抽象。这里先用0和1字符组成数字，就很好理解了。
+
+```java
+00000000000111111000000000000000
 00000000001111111100000000000000
 00000000001111111111000000000000
 00000000111111111111000000000000
@@ -86,10 +79,14 @@
 00000000000111111111000000000000
 00000000000000000000000000000000
 
+```
 
-612220789101112131415161718192021222324252627282930313233
-612220789101112131415161718192021222324252627282930313233</code></pre></figure>
-<figure class="highlight java"><pre><code>def img2vector(filename):
+上面是用0和1拼成的数字9，我们可以看到这就是个二维数组，我们可以将这些0和1字符存到二位数组，那么就可以表示位置了。
+
+这里先附上字符拼成的字符表示向量
+
+```java
+def img2vector(filename):
     """将图像转换为向量"""
     returnVect = zeros((1, 1024))  # 创建1x1024的零向量
     fr = open(filename)  # 打开文件
@@ -98,10 +95,12 @@
         for j in range(32):  # 逐列读取
             returnVect[0, 32 * i + j] = int(lineStr[j])  # 将每个像素值存储在向量中
     return returnVect  # 返回转换后的向量
+```
 
-612220789
-612220789</code></pre></figure>
-<figure class="highlight java"><pre><code>def img2vector_from_image(filename, size=(28,28)):
+我们看到上面的代码，那么图片实际也差不多。黑色和白色，也可以表示成0和1，白色位置和黑色位置也就是二维数组位置。那么我们参考上面的 将图片转为矩阵向量
+
+```java
+def img2vector_from_image(filename, size=(28,28)):
     """
     将图片缩放并二值化，展平为向量
     参数:
@@ -114,21 +113,28 @@
     im = im.resize(size)                     # 缩放到指定尺寸
     im_array = np.array(im)                  # 转为numpy数组
     im_array = 255 - im_array                # 反色处理  (黑色0 变 255, 255 变 0)
-    im_array = (im_array &gt; 128).astype(int)  # 二值化处理
+    im_array = (im_array > 128).astype(int)  # 二值化处理
     return im_array.reshape(1, size[0]*size[1])  # 展平为一维向量
+```
 
-612220789101112131415
-612220789101112131415</code></pre></figure>
-<figure class="highlight java"><pre><code>在 k近邻算法 (k-NN) 里，常见的相似度度量方法有：
+## 
+
+## 计算距离
+在前面我们已经把特征向量处理好了，现在一个问题就是怎么对比两个向量是最接近的。因为特征向量最接近那么他们的标签更大概率也是相同的。这里用的欧式距离，因为比较简单，也更加直观。
+
+```java
+在 k近邻算法 (k-NN) 里，常见的相似度度量方法有：
 	欧式距离 (Euclidean Distance)
 	曼哈顿距离 (Manhattan Distance)
 	切比雪夫距离 (Chebyshev Distance)
 	闵可夫斯基距离 (Minkowski Distance)
 	余弦相似度 (Cosine Similarity)
+```
 
-612220612220</code></pre></figure>
-<figure class="highlight java"><pre><code># --------------------------
+```java
+# --------------------------
 # kNN 分类器
+# --------------------------
 def classify0(inX, dataSet, labels, k):
     """
     kNN分类算法
@@ -152,16 +158,20 @@ def classify0(inX, dataSet, labels, k):
         classCount[voteIlabel] = classCount.get(voteIlabel, 0) + 1
     sortedClassCount = sorted(classCount.items(), key=lambda item: item[1], reverse=True)  # 按出现次数排序
     return sortedClassCount[0][0]     
+```
 
-6122207891011121314151617181920212223242526
-6122207891011121314151617181920212223242526</code></pre></figure>
-<figure class="highlight java"><pre><code>from os import listdir
+## 代码
+
+```java
+from os import listdir
 import os
 import numpy as np
 from PIL import Image
 
 # https://github.com/teavanist/MNIST-JPG   （）MNIST数据集JPG格式下载地址
+# --------------------------
 # 将图片转换为向量
+# --------------------------
 def img2vector_from_image(filename, size=(28,28)):
     """
     将图片缩放并二值化，展平为向量
@@ -175,9 +185,12 @@ def img2vector_from_image(filename, size=(28,28)):
     im = im.resize(size)                     # 缩放到指定尺寸
     im_array = np.array(im)                  # 转为numpy数组
     im_array = 255 - im_array                # 反色处理  (黑色0 变 255, 255 变 0)
-    im_array = (im_array &gt; 128).astype(int)  # 二值化处理
+    im_array = (im_array > 128).astype(int)  # 二值化处理
     return im_array.reshape(1, size[0]*size[1])  # 展平为一维向量
 
+# --------------------------
+# kNN 分类器
+# --------------------------
 def classify0(inX, dataSet, labels, k):
     """
     kNN分类算法
@@ -202,7 +215,9 @@ def classify0(inX, dataSet, labels, k):
     sortedClassCount = sorted(classCount.items(), key=lambda item: item[1], reverse=True)  # 按出现次数排序
     return sortedClassCount[0][0]                        # 返回出现次数最多的类别
 
+# --------------------------
 # 手写数字识别测试
+# --------------------------
 def handwritingClassTest(train_path, test_path, image_size=(28,28)):
     """
     手写数字识别测试函数
@@ -240,7 +255,7 @@ def handwritingClassTest(train_path, test_path, image_size=(28,28)):
         for img_file in os.listdir(class_folder):
             testFileList.append((os.path.join(class_folder, img_file), int(label)))
             cnt+=1
-            if cnt&gt;=100:  # 每类只取100个测试样本
+            if cnt>=100:  # 每类只取100个测试样本
                 break
     print(f"测试集数量: {len(testFileList)}")
     errorCount = 0.0             # 错误计数
@@ -254,7 +269,9 @@ def handwritingClassTest(train_path, test_path, image_size=(28,28)):
 
     print(f"\n总共错了 {int(errorCount)} 个数据\n错误率为 {errorCount / float(mTest) * 100:.2f}%")
 
+# --------------------------
 # 预测单张图片
+# --------------------------
 def predict_single_image(image_path, train_path, image_size=(28,28), k=3):
     """
     加载训练集并预测单张图片的数字
@@ -289,28 +306,18 @@ def predict_single_image(image_path, train_path, image_size=(28,28), k=3):
     print(f"图片 {image_path} 预测结果为: {classifierResult}")
     return classifierResult
 
+# --------------------------
 # 运行
+# --------------------------
 train_path = r"C:\Users\纪大侠\Desktop\文档\图书\机器学习实战数据集\Ch02-KNN\MNIST Dataset JPG format\MNIST - JPG - training"
 test_path = r"C:\Users\纪大侠\Desktop\文档\图书\机器学习实战数据集\Ch02-KNN\MNIST Dataset JPG format\MNIST - JPG - testing"
 handwritingClassTest(train_path, test_path, image_size=(28,28))  # 测试全部数据集
 # predict_single_image(r"C:\Users\纪大侠\Downloads\9.png", train_path, image_size=(28,28), k=3)  # 预测单张图片
 
+```
 
-612220789101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899100101102103104105106107108109110111112113114115116117118119120121122123124125126127128129130131132133134135136137138139140141142143144145146147148149150151
-612220789101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899100101102103104105106107108109110111112113114115116117118119120121122123124125126127128129130131132133134135136137138139140141142143144145146147148149150151</code></pre></figure>
-<p>测试和训练图片下载地址<a href="https://github.com/teavanist/MNIST-JPG" target="_blank" rel="noopener">MNIST-JPG</a></p>
-<h3 id="https-blog-csdn-net-weixin_42887222-article-detai">[](https://blog.csdn.net/weixin_42887222/article/details/151116201)[](https://blog.csdn.net/weixin_42887222/article/details/151116201)总结</h3>
-<p>大家如果感兴趣，可以在网上找一些数字图片来测试，看看识别的实际准确率。 KNN 算法虽然原理简单、便于初学者理解，但它的计算复杂度和空间占用都比较高，当数据量增大时，效率会明显下降。</p>
-    </div>
-    <div class="post-nav">
-      <a class="prev" href="/posts/151176154/"><span class="nav-label">← 上一篇</span><span class="nav-title">机器学习——决策树算法实现一个挑好西瓜的程序</span></a>
-      <a class="next" href="/posts/148309229/"><span class="nav-label">下一篇 →</span><span class="nav-title">做一个实用的节假日工具</span></a>
-    </div>
-</main>
-<footer class="footer">
-  <p>© 2023–2026 纪东东 · Powered by <a href="https://pages.github.com/" target="_blank" rel="noopener">GitHub Pages</a></p>
-</footer>
-<a id="back-to-top" title="回到顶端" href="javascript:;" aria-label="回到顶端">↑</a>
-<script src="/js/neo.js"></script>
-</body>
-</html>
+测试和训练图片下载地址[MNIST-JPG](https://github.com/teavanist/MNIST-JPG)
+
+# 总结
+大家如果感兴趣，可以在网上找一些数字图片来测试，看看识别的实际准确率。
+KNN 算法虽然原理简单、便于初学者理解，但它的计算复杂度和空间占用都比较高，当数据量增大时，效率会明显下降。
