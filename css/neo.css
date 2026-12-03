@@ -876,6 +876,9 @@ span.built_in  { color: #f78c6c; }
   margin-top: 44px;
 }
 
+/* 首尾文章单卡：下一篇保持右列语义位，避免自动掉到左列 */
+.post-nav a.next:only-child { grid-column: 2; }
+
 .post-nav a {
   display: block;
   padding: 16px 20px;
